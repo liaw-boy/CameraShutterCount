@@ -6,6 +6,7 @@ public enum CameraBrand: String, CaseIterable, Identifiable, Codable, Sendable {
     case sony = "Sony"
     case fujifilm = "Fujifilm"
     case pentax = "Pentax"
+    case ricoh = "Ricoh"
     case panasonic = "Panasonic"
     case generic = "Universal"
     
@@ -18,7 +19,9 @@ public enum CameraBrand: String, CaseIterable, Identifiable, Codable, Sendable {
         if combined.contains("nikon") { return .nikon }
         if combined.contains("sony") { return .sony }
         if combined.contains("fuji") { return .fujifilm }
-        if combined.contains("pentax") || combined.contains("ricoh") { return .pentax }
+        // Pentax bodies often report "RICOH IMAGING" as the make, so check the model name for Pentax first.
+        if combined.contains("pentax") { return .pentax }
+        if combined.contains("ricoh") { return .ricoh }
         if combined.contains("panasonic") || combined.contains("lumix") { return .panasonic }
         
         return .generic

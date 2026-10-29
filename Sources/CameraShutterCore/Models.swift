@@ -29,7 +29,7 @@ public struct CameraModelInfo: Identifiable, Sendable {
     }
 }
 
-public struct ShutterReport: Identifiable, Codable, Sendable {
+public struct ShutterReport: Identifiable, Codable, Sendable, Equatable {
     public var id: String { "\(serialNumber)-\(timestamp.timeIntervalSince1970)" }
     public let cameraName: String
     public let brand: CameraBrand
@@ -40,6 +40,7 @@ public struct ShutterReport: Identifiable, Codable, Sendable {
     public let ratedLife: UInt32
     public let readingMethod: ReadingMethod
     public let timestamp: Date
+    public let sourceFileName: String?
     
     public init(
         cameraName: String,
@@ -50,7 +51,8 @@ public struct ShutterReport: Identifiable, Codable, Sendable {
         totalActuations: UInt32? = nil,
         ratedLife: UInt32,
         readingMethod: ReadingMethod,
-        timestamp: Date = Date()
+        timestamp: Date = Date(),
+        sourceFileName: String? = nil
     ) {
         self.cameraName = cameraName
         self.brand = brand
@@ -61,7 +63,15 @@ public struct ShutterReport: Identifiable, Codable, Sendable {
         self.ratedLife = ratedLife
         self.readingMethod = readingMethod
         self.timestamp = timestamp
+        self.sourceFileName = sourceFileName
     }
+    
+    public var isFileBased: Bool {
+        readingMethod == .cr3MakerNotes || readingMethod == .exifFile
+    }
+    
+    /// False for models missing from the database; wear figures must not be shown then.
+    public var hasRatedLife: Bool { ratedLife > 0 }
     
     public var lifePercentage: Double {
         guard ratedLife > 0 else { return 0 }
@@ -69,6 +79,7 @@ public struct ShutterReport: Identifiable, Codable, Sendable {
     }
     
     public var healthRating: String {
+        guard hasRatedLife else { return "額定壽命未收錄" }
         let p = lifePercentage
         if p < 0.25 { return "狀態極新" }
         if p < 0.60 { return "狀態良好" }
@@ -163,9 +174,9 @@ public enum CameraModelDatabase {
         "X-Pro3": CameraModelInfo(name: "Fujifilm X-Pro3", brand: .fujifilm, ratedLife: 150_000, shutterType: "電子控制縱走式焦平面快門"),
         
         // --- Pentax / Ricoh 系列 ---
-        "PENTAX K-1 Mark II": CameraModelInfo(name: "Pentax K-1 Mark II", brand: .generic, ratedLife: 300_000, shutterType: "全片幅專業高速防滴防塵機械快門"),
-        "PENTAX K-3 Mark III": CameraModelInfo(name: "Pentax K-3 Mark III", brand: .generic, ratedLife: 300_000, shutterType: "高速輕量高耐用機械快門"),
-        "RICOH GR III": CameraModelInfo(name: "Ricoh GR III", brand: .generic, ratedLife: 100_000, shutterType: "鏡間葉片快門 (Leaf Shutter)")
+        "PENTAX K-1 Mark II": CameraModelInfo(name: "Pentax K-1 Mark II", brand: .pentax, ratedLife: 300_000, shutterType: "全片幅專業高速防滴防塵機械快門"),
+        "PENTAX K-3 Mark III": CameraModelInfo(name: "Pentax K-3 Mark III", brand: .pentax, ratedLife: 300_000, shutterType: "高速輕量高耐用機械快門"),
+        "RICOH GR III": CameraModelInfo(name: "Ricoh GR III", brand: .ricoh, ratedLife: 100_000, shutterType: "鏡間葉片快門 (Leaf Shutter)")
     ]
     
     public static var allModels: [CameraModelInfo] {
@@ -182,8 +193,8 @@ public enum CameraModelDatabase {
         return CameraModelInfo(
             name: name,
             brand: detectedBrand,
-            ratedLife: 150_000,
-            shutterType: "標準電子控制焦平面快門",
+            ratedLife: 0,  // 0 = not in the database; never guess a rated life
+            shutterType: "未收錄",
             shutterAddr: 0x1001,
             mirrorAddr: 0x100B,
             totalAddr: 0x1015

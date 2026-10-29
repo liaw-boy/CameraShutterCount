@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 import ImageCaptureCore
 import CameraShutterCore
 
@@ -14,9 +15,12 @@ public class CameraManager: NSObject, ObservableObject {
     @Published public var errorMessage: String?
     @Published public var logMessages: [String] = []
     @Published public var history: [ShutterReport] = []
+    @Published public var exifToolURL: URL?
     
     private var deviceBrowser: ICDeviceBrowser!
     private var transactionCounter: UInt32 = 1
+    public static let historyLimit = 500
+    private let exifToolPathKey = "CameraShutterCount_ExifToolPath"
     private let historyKey = "CameraShutterCount_History_v1"
     
     public override init() {
@@ -26,6 +30,11 @@ public class CameraManager: NSObject, ObservableObject {
         self.deviceBrowser.browsedDeviceTypeMask = ICDeviceTypeMask(rawValue: ICDeviceTypeMask.camera.rawValue)!
         self.deviceBrowser.start()
         loadHistory()
+        refreshExifTool()
+        // After the user installs exiftool and switches back, pick it up without a restart.
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.refreshExifTool()
+        }
         log("相機通訊中樞已就緒，ImageCaptureCore 正在監聽 USB 埠...")
     }
     
@@ -43,6 +52,29 @@ public class CameraManager: NSObject, ObservableObject {
         return transactionCounter
     }
     
+    // MARK: - exiftool
+    public func refreshExifTool() {
+        let candidate = ExifToolLocator.locate(customPath: UserDefaults.standard.string(forKey: exifToolPathKey))
+        guard let candidate = candidate else {
+            exifToolURL = nil
+            return
+        }
+        // Only accept it once `exiftool -ver` answers with a version number.
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let ok = ExifToolLocator.verifyVersion(at: candidate)
+            DispatchQueue.main.async { self?.exifToolURL = ok ? candidate : nil }
+        }
+    }
+    
+    /// Remembers a user-chosen exiftool. Returns false when the file is not a usable exiftool.
+    @discardableResult
+    public func setCustomExifTool(path: String) -> Bool {
+        guard ExifToolLocator.isUsable(path), ExifToolLocator.verifyVersion(at: URL(fileURLWithPath: path)) else { return false }
+        UserDefaults.standard.set(path, forKey: exifToolPathKey)
+        refreshExifTool()
+        return true
+    }
+    
     // MARK: - History Persistence
     private func loadHistory() {
         guard let data = UserDefaults.standard.data(forKey: historyKey),
@@ -56,9 +88,25 @@ public class CameraManager: NSObject, ObservableObject {
         // Remove duplicate if same serial and count
         history.removeAll { $0.serialNumber == report.serialNumber && $0.shutterCount == report.shutterCount }
         history.insert(report, at: 0)
-        if history.count > 50 {
-            history = Array(history.prefix(50))
+        if history.count > Self.historyLimit {
+            history = Array(history.prefix(Self.historyLimit))
         }
+        persistHistory()
+    }
+    
+    public func deleteReport(id: String) {
+        history.removeAll { $0.id == id }
+        persistHistory()
+    }
+    
+    /// Past readings of one body, oldest first. Empty when the serial is unknown.
+    public func trend(forSerial serial: String) -> [ShutterReport] {
+        let key = serial.trimmingCharacters(in: .whitespaces)
+        guard !key.isEmpty, key != "N/A" else { return [] }
+        return history.filter { $0.serialNumber == key }.sorted { $0.timestamp < $1.timestamp }
+    }
+    
+    private func persistHistory() {
         if let data = try? JSONEncoder().encode(history) {
             UserDefaults.standard.set(data, forKey: historyKey)
         }

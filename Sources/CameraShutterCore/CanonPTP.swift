@@ -5,7 +5,6 @@ public enum PTPOpcode: UInt16 {
     case openSession = 0x1002
     case closeSession = 0x1003
     case getDevicePropValue = 0x1015
-    case setDevicePropValue = 0x1016
     
     // Canon Proprietary Factory/Vendor Opcodes
     case canonFactorySend = 0x9052
@@ -55,15 +54,14 @@ public struct CanonFactoryPayload {
         }
     }
     
-    // Refuse dangerous write commands to protect camera hardware
-    private static let dangerousCommands: Set<String> = [
-        "MonWrite", "FA_SetProperty", "FA_SetCalendar", "MonCall", "FA_FactoryReset"
-    ]
+    /// Only these read-oriented factory commands may ever be built. Anything else is refused,
+    /// including names that merely look like them (case or suffix variations).
+    public static let allowedCommands: Set<String> = ["MonOpen", "MonClose", "MonReadAndGetData"]
     
     public static func buildCommand(name: String, args: [Argument] = []) throws -> Data {
-        guard !dangerousCommands.contains(name) else {
+        guard allowedCommands.contains(name) else {
             throw NSError(domain: "CanonPTP", code: -100, userInfo: [
-                NSLocalizedDescriptionKey: "Security check failed: Refusing to send mutating command '\(name)' to camera MPU."
+                NSLocalizedDescriptionKey: "Security check failed: '\(name)' is not on the read-only command allowlist."
             ])
         }
         

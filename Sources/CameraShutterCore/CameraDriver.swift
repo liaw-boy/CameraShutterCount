@@ -1,6 +1,14 @@
 import Foundation
 import ImageCaptureCore
 
+extension ICCameraDevice {
+    /// The only way drivers talk to the camera: validated against the read-only allowlist first.
+    func sendReadOnly(_ packet: Data, outData: Data?) async throws -> (Data, Data) {
+        try PTPSafety.validate(packet: packet, outData: outData)
+        return try await requestSendPTPCommand(packet, outData: outData)
+    }
+}
+
 public protocol CameraDriver: Sendable {
     var brand: CameraBrand { get }
     func canHandle(deviceName: String, manufacturer: String?) -> Bool
@@ -51,7 +59,7 @@ public struct CanonDriver: CameraDriver {
         // Step 1: Try Legacy PTP 0xD1AC
         let legacyTx = nextTxId()
         let legacyPacket = PTPPacket.buildCommand(opCode: .getDevicePropValue, txId: legacyTx, params: [0xD1AC])
-        let (legacyData, legacyContainer) = try await camera.requestSendPTPCommand(legacyPacket, outData: nil)
+        let (legacyData, legacyContainer) = try await camera.sendReadOnly(legacyPacket, outData: nil)
         let legacyResp = parseResponseCode(from: legacyContainer)
         
         if legacyResp == PTPResponseCode.ok.rawValue && legacyData.count >= 4 {
@@ -83,7 +91,7 @@ public struct CanonDriver: CameraDriver {
         let openPayload = try CanonFactoryPayload.buildCommand(name: "MonOpen")
         let openCmd = PTPPacket.buildCommand(opCode: .canonFactorySend, txId: nextTxId(), params: [0, 0])
         logger("發送 MonOpen 叫醒 MPU...")
-        _ = try await camera.requestSendPTPCommand(openCmd, outData: openPayload)
+        _ = try await camera.sendReadOnly(openCmd, outData: openPayload)
         
         // MonClose on exit
         defer {
@@ -91,7 +99,7 @@ public struct CanonDriver: CameraDriver {
                 logger("安全關閉 MPU 監控 (MonClose)...")
                 if let closePayload = try? CanonFactoryPayload.buildCommand(name: "MonClose") {
                     let closeCmd = PTPPacket.buildCommand(opCode: .canonFactorySend, txId: nextTxId(), params: [0, 0])
-                    _ = try? await camera.requestSendPTPCommand(closeCmd, outData: closePayload)
+                    _ = try? await camera.sendReadOnly(closeCmd, outData: closePayload)
                 }
             }
         }
@@ -132,10 +140,10 @@ public struct CanonDriver: CameraDriver {
             .init(tag: 2, value: length)
         ])
         let sendCmd = PTPPacket.buildCommand(opCode: .canonFactorySend, txId: nextTxId(), params: [0, 1])
-        _ = try await camera.requestSendPTPCommand(sendCmd, outData: readPayload)
+        _ = try await camera.sendReadOnly(sendCmd, outData: readPayload)
         
         let recvCmd = PTPPacket.buildCommand(opCode: .canonFactoryRecv, txId: nextTxId(), params: [0, 0, 1])
-        let (replyData, replyContainer) = try await camera.requestSendPTPCommand(recvCmd, outData: nil)
+        let (replyData, replyContainer) = try await camera.sendReadOnly(recvCmd, outData: nil)
         let respCode = parseResponseCode(from: replyContainer)
         guard respCode == PTPResponseCode.ok.rawValue else {
             throw NSError(domain: "CanonPTP", code: Int(respCode), userInfo: [NSLocalizedDescriptionKey: "MPU Read failed"])
@@ -170,7 +178,7 @@ public struct NikonDriver: CameraDriver {
         let txId = nextTxId()
         // Nikon Property 0xD100 (Shutter Count) via standard GetDevicePropValue
         let packet = PTPPacket.buildCommand(opCode: .getDevicePropValue, txId: txId, params: [0xD100])
-        let (data, container) = try await camera.requestSendPTPCommand(packet, outData: nil)
+        let (data, container) = try await camera.sendReadOnly(packet, outData: nil)
         
         guard container.count >= 8 else {
             throw NSError(domain: "NikonPTP", code: -1, userInfo: [NSLocalizedDescriptionKey: "Nikon PTP 回傳封包無效"])
@@ -192,7 +200,7 @@ public struct NikonDriver: CameraDriver {
             shutterCount: shutterCount,
             mirrorCount: nil,
             totalActuations: nil,
-            ratedLife: 200_000,
+            ratedLife: CameraModelDatabase.lookup(name: camera.name ?? "").ratedLife,
             readingMethod: .ptpLegacy,
             timestamp: Date()
         )

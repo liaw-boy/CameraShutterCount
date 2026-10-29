@@ -8,8 +8,13 @@ public struct CameraShutterApp: App {
         WindowGroup {
             ContentView()
         }
-        .windowStyle(.titleBar)
-        .windowToolbarStyle(.unified)
-        .defaultSize(width: 580, height: 700)
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 860, height: 860)
+        .commands {
+            CommandGroup(after: .appInfo) {
+                Button("檢查更新…") { Updater.shared.checkForUpdates() }
+                    .disabled(!Updater.shared.canCheck)
+            }
+        }
     }
 }

@@ -16,6 +16,9 @@ let package = Package(
             targets: ["CameraShutterCore"]
         )
     ],
+    dependencies: [
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.0")
+    ],
     targets: [
         .target(
             name: "CameraShutterCore",
@@ -27,7 +30,8 @@ let package = Package(
         .executableTarget(
             name: "CameraShutterCount",
             dependencies: [
-                "CameraShutterCore"
+                "CameraShutterCore",
+                .product(name: "Sparkle", package: "Sparkle")
             ],
             path: "Sources/CameraShutterCount",
             linkerSettings: [
