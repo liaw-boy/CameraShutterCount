@@ -3,3 +3,15 @@
 .swiftpm/
 xcuserdata/
 *.xcodeproj
+
+# Build outputs and release artifacts (attach to releases instead of committing)
+CameraShutterCount.app/
+*.zip
+*.AppImage
+*.deb
+dist/
+
+# Python (Linux edition)
+__pycache__/
+*.pyc
+.venv/
