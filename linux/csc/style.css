@@ -1,0 +1,48 @@
+/* Light theme, same palette as the macOS edition. */
+window, .csc-root { background: #f4f5f8; color: #1c1f29; font-size: 14px; }
+headerbar { background: #f4f5f8; border: none; box-shadow: none; min-height: 52px; padding: 0 8px; }
+headerbar .title { font-weight: 700; font-size: 15px; }
+.dim { color: #6b7080; }
+.small { font-size: 12px; }
+.bold { font-weight: 700; }
+.good-text { color: #1fa463; } .warn-text { color: #e88a0d; } .bad-text { color: #d93a2f; }
+
+.card { background: #ffffff; border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 16px;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+.inset { background: #f0f2f6; border-radius: 9px; padding: 9px 12px; }
+.mono { font-family: monospace; }
+.big-number { font-size: 46px; font-weight: 800; }
+.section-title { color: #6b7080; font-weight: 700; font-size: 13px; }
+
+button { background: #ffffff; color: #1c1f29; border: 1px solid rgba(0,0,0,0.10); border-radius: 9px;
+         padding: 7px 14px; font-weight: 600; box-shadow: none; background-image: none; }
+button:hover { background: #f7f8fb; }
+button:disabled { opacity: 0.4; }
+button.primary { background: #e5432c; color: #ffffff; border-color: rgba(0,0,0,0.08); }
+button.primary:hover { background: #d63a24; }
+button.ghost { background: transparent; border-color: transparent; }
+button.danger { background: rgba(217,58,47,0.12); color: #d93a2f; border-color: rgba(217,58,47,0.30); }
+button.icon { padding: 4px; min-width: 24px; min-height: 24px; border-radius: 12px; background: rgba(0,0,0,0.05); border-color: transparent; }
+.app-icon { border-radius: 8px; }
+
+.tabs { background: rgba(0,0,0,0.07); border-radius: 12px; padding: 3px; }
+.tabs button { background: transparent; border-color: transparent; color: #6b7080; padding: 7px 14px; border-radius: 9px; }
+.tabs button.active { background: #ffffff; color: #1c1f29; box-shadow: 0 1px 3px rgba(0,0,0,0.12); font-weight: 700; }
+.seg { background: rgba(0,0,0,0.07); border-radius: 10px; padding: 3px; }
+.seg button { background: transparent; border-color: transparent; color: #6b7080; padding: 5px 11px; border-radius: 7px; }
+.seg button.active { background: #ffffff; color: #1c1f29; box-shadow: 0 1px 3px rgba(0,0,0,0.12); font-weight: 700; }
+
+entry.search { background: #ffffff; border: 1px solid rgba(0,0,0,0.08); border-radius: 10px; padding: 8px 12px; box-shadow: none; }
+.step-number { background: #e5432c; color: #ffffff; border-radius: 11px; min-width: 22px; min-height: 22px; font-weight: 700; font-size: 12px; }
+.dropzone { border: 2px dashed rgba(0,0,0,0.18); border-radius: 14px; padding: 22px; }
+.dropzone.active { border-color: #e5432c; background: rgba(229,67,44,0.07); }
+.dropzone.disabled { opacity: 0.5; }
+.pill { background: rgba(0,0,0,0.05); border-radius: 5px; padding: 2px 7px; font-family: monospace; font-size: 11px; color: #6b7080; }
+.nikon-badge { background: #ffe100; border-radius: 4px; padding: 2px 6px; }
+.error-banner { background: rgba(217,58,47,0.12); border-radius: 10px; padding: 10px 14px; margin: 0 18px 10px 18px; }
+.update-banner { background: rgba(31,164,99,0.12); border-radius: 10px; padding: 8px 14px; }
+.footer { background: #fbfcfd; border-top: 1px solid rgba(0,0,0,0.08); padding: 10px 18px; }
+progressbar trough { background: rgba(0,0,0,0.07); min-height: 7px; border-radius: 4px; }
+progressbar progress { min-height: 7px; border-radius: 4px; background: #1fa463; }
+progressbar.warn progress { background: #e88a0d; } progressbar.bad progress { background: #d93a2f; }
+textview.log { background: #f0f2f6; color: #6b7080; font-family: monospace; font-size: 12px; padding: 8px; border-radius: 8px; }

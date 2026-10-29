@@ -1,0 +1,450 @@
+[
+ {
+  "key": "EOS 1D X Mark III",
+  "name": "Canon EOS 1D X Mark III",
+  "brand": "canon",
+  "rated_life": 500000,
+  "shutter_type": "碳纖維簾幕高速機械快門"
+ },
+ {
+  "key": "EOS 1D X Mark II",
+  "name": "Canon EOS 1D X Mark II",
+  "brand": "canon",
+  "rated_life": 400000,
+  "shutter_type": "碳纖維簾幕高速機械快門"
+ },
+ {
+  "key": "EOS 1D X",
+  "name": "Canon EOS 1D X",
+  "brand": "canon",
+  "rated_life": 400000,
+  "shutter_type": "雙簾機械快門"
+ },
+ {
+  "key": "EOS 5D Mark IV",
+  "name": "Canon EOS 5D Mark IV",
+  "brand": "canon",
+  "rated_life": 150000,
+  "shutter_type": "電子控制縱走式機械快門"
+ },
+ {
+  "key": "EOS 5DS",
+  "name": "Canon EOS 5DS",
+  "brand": "canon",
+  "rated_life": 150000,
+  "shutter_type": "電子控制縱走式機械快門"
+ },
+ {
+  "key": "EOS 5DS R",
+  "name": "Canon EOS 5DS R",
+  "brand": "canon",
+  "rated_life": 150000,
+  "shutter_type": "電子控制縱走式機械快門"
+ },
+ {
+  "key": "EOS 7D Mark II",
+  "name": "Canon EOS 7D Mark II",
+  "brand": "canon",
+  "rated_life": 200000,
+  "shutter_type": "高速雙馬達機械快門"
+ },
+ {
+  "key": "EOS 6D Mark II",
+  "name": "Canon EOS 6D Mark II",
+  "brand": "canon",
+  "rated_life": 100000,
+  "shutter_type": "縱走式焦平面快門"
+ },
+ {
+  "key": "EOS 80D",
+  "name": "Canon EOS 80D",
+  "brand": "canon",
+  "rated_life": 100000,
+  "shutter_type": "電子控制縱走式機械快門"
+ },
+ {
+  "key": "EOS 90D",
+  "name": "Canon EOS 90D",
+  "brand": "canon",
+  "rated_life": 120000,
+  "shutter_type": "電子控制縱走式機械快門"
+ },
+ {
+  "key": "EOS 5D Mark III",
+  "name": "Canon EOS 5D Mark III",
+  "brand": "canon",
+  "rated_life": 150000,
+  "shutter_type": "電子控制縱走式焦平面快門"
+ },
+ {
+  "key": "EOS 5D Mark II",
+  "name": "Canon EOS 5D Mark II",
+  "brand": "canon",
+  "rated_life": 150000,
+  "shutter_type": "電子控制縱走式焦平面快門"
+ },
+ {
+  "key": "EOS 6D",
+  "name": "Canon EOS 6D",
+  "brand": "canon",
+  "rated_life": 100000,
+  "shutter_type": "電子控制縱走式焦平面快門"
+ },
+ {
+  "key": "EOS 7D",
+  "name": "Canon EOS 7D",
+  "brand": "canon",
+  "rated_life": 150000,
+  "shutter_type": "電子控制縱走式焦平面快門"
+ },
+ {
+  "key": "EOS 70D",
+  "name": "Canon EOS 70D",
+  "brand": "canon",
+  "rated_life": 100000,
+  "shutter_type": "電子控制縱走式焦平面快門"
+ },
+ {
+  "key": "EOS 60D",
+  "name": "Canon EOS 60D",
+  "brand": "canon",
+  "rated_life": 100000,
+  "shutter_type": "電子控制縱走式焦平面快門"
+ },
+ {
+  "key": "EOS 50D",
+  "name": "Canon EOS 50D",
+  "brand": "canon",
+  "rated_life": 100000,
+  "shutter_type": "電子控制縱走式焦平面快門"
+ },
+ {
+  "key": "EOS R3",
+  "name": "Canon EOS R3",
+  "brand": "canon",
+  "rated_life": 500000,
+  "shutter_type": "高速電子與碳纖維機械快門"
+ },
+ {
+  "key": "EOS R5",
+  "name": "Canon EOS R5",
+  "brand": "canon",
+  "rated_life": 500000,
+  "shutter_type": "電子控制焦平面快門 (含防塵遮簾)"
+ },
+ {
+  "key": "EOS R5 Mark II",
+  "name": "Canon EOS R5 Mark II",
+  "brand": "canon",
+  "rated_life": 500000,
+  "shutter_type": "高速背照堆疊感應與機械快門"
+ },
+ {
+  "key": "EOS R6",
+  "name": "Canon EOS R6",
+  "brand": "canon",
+  "rated_life": 300000,
+  "shutter_type": "電子控制焦平面快門"
+ },
+ {
+  "key": "EOS R6 Mark II",
+  "name": "Canon EOS R6 Mark II",
+  "brand": "canon",
+  "rated_life": 400000,
+  "shutter_type": "電子控制焦平面快門"
+ },
+ {
+  "key": "EOS R",
+  "name": "Canon EOS R",
+  "brand": "canon",
+  "rated_life": 200000,
+  "shutter_type": "電子控制焦平面快門 (關機遮簾)"
+ },
+ {
+  "key": "EOS RP",
+  "name": "Canon EOS RP",
+  "brand": "canon",
+  "rated_life": 100000,
+  "shutter_type": "電子前簾與機械快門"
+ },
+ {
+  "key": "EOS R7",
+  "name": "Canon EOS R7",
+  "brand": "canon",
+  "rated_life": 200000,
+  "shutter_type": "電子控制焦平面快門"
+ },
+ {
+  "key": "EOS R8",
+  "name": "Canon EOS R8",
+  "brand": "canon",
+  "rated_life": 100000,
+  "shutter_type": "電子前簾與全電子快門"
+ },
+ {
+  "key": "EOS R10",
+  "name": "Canon EOS R10",
+  "brand": "canon",
+  "rated_life": 100000,
+  "shutter_type": "電子前簾與機械快門"
+ },
+ {
+  "key": "EOS R50",
+  "name": "Canon EOS R50",
+  "brand": "canon",
+  "rated_life": 100000,
+  "shutter_type": "電子前簾快門"
+ },
+ {
+  "key": "Nikon Z9",
+  "name": "Nikon Z9",
+  "brand": "nikon",
+  "rated_life": 500000,
+  "shutter_type": "純電子超高速快門 (感光元件防護簾)"
+ },
+ {
+  "key": "Nikon Z8",
+  "name": "Nikon Z8",
+  "brand": "nikon",
+  "rated_life": 400000,
+  "shutter_type": "純電子超高速快門 (感光元件防護簾)"
+ },
+ {
+  "key": "Nikon Z6 III",
+  "name": "Nikon Z6 III",
+  "brand": "nikon",
+  "rated_life": 200000,
+  "shutter_type": "電子控制縱走式機械焦平面快門"
+ },
+ {
+  "key": "Nikon Z6 II",
+  "name": "Nikon Z6 II",
+  "brand": "nikon",
+  "rated_life": 200000,
+  "shutter_type": "電子控制縱走式機械焦平面快門"
+ },
+ {
+  "key": "Nikon Z7 II",
+  "name": "Nikon Z7 II",
+  "brand": "nikon",
+  "rated_life": 200000,
+  "shutter_type": "電子控制縱走式機械焦平面快門"
+ },
+ {
+  "key": "Nikon Z5",
+  "name": "Nikon Z5",
+  "brand": "nikon",
+  "rated_life": 200000,
+  "shutter_type": "電子控制縱走式機械焦平面快門"
+ },
+ {
+  "key": "Nikon Zf",
+  "name": "Nikon Zf",
+  "brand": "nikon",
+  "rated_life": 200000,
+  "shutter_type": "電子控制縱走式機械焦平面快門"
+ },
+ {
+  "key": "Nikon D6",
+  "name": "Nikon D6",
+  "brand": "nikon",
+  "rated_life": 400000,
+  "shutter_type": "碳纖維與克維拉複合材質機械快門"
+ },
+ {
+  "key": "Nikon D5",
+  "name": "Nikon D5",
+  "brand": "nikon",
+  "rated_life": 400000,
+  "shutter_type": "碳纖維與克維拉複合材質機械快門"
+ },
+ {
+  "key": "Nikon D850",
+  "name": "Nikon D850",
+  "brand": "nikon",
+  "rated_life": 200000,
+  "shutter_type": "電子前簾與減震機械快門"
+ },
+ {
+  "key": "Nikon D780",
+  "name": "Nikon D780",
+  "brand": "nikon",
+  "rated_life": 150000,
+  "shutter_type": "電子控制縱走式機械快門"
+ },
+ {
+  "key": "Nikon D750",
+  "name": "Nikon D750",
+  "brand": "nikon",
+  "rated_life": 150000,
+  "shutter_type": "電子控制縱走式機械快門"
+ },
+ {
+  "key": "Nikon D500",
+  "name": "Nikon D500",
+  "brand": "nikon",
+  "rated_life": 200000,
+  "shutter_type": "高耐用度專業機械快門"
+ },
+ {
+  "key": "Nikon D7500",
+  "name": "Nikon D7500",
+  "brand": "nikon",
+  "rated_life": 150000,
+  "shutter_type": "電子控制縱走式機械快門"
+ },
+ {
+  "key": "ILCE-1",
+  "name": "Sony Alpha 1",
+  "brand": "sony",
+  "rated_life": 500000,
+  "shutter_type": "雙驅動碳纖維機械快門 (支援電子閃燈同步)"
+ },
+ {
+  "key": "ILCE-9M3",
+  "name": "Sony Alpha 9 III",
+  "brand": "sony",
+  "rated_life": 500000,
+  "shutter_type": "全域快門 (Global Shutter, 無機械磨損)"
+ },
+ {
+  "key": "ILCE-9M2",
+  "name": "Sony Alpha 9 II",
+  "brand": "sony",
+  "rated_life": 500000,
+  "shutter_type": "低震動低噪機械快門"
+ },
+ {
+  "key": "ILCE-7RM5",
+  "name": "Sony Alpha 7R V",
+  "brand": "sony",
+  "rated_life": 500000,
+  "shutter_type": "低振動低噪音電磁驅動機械快門"
+ },
+ {
+  "key": "ILCE-7RM4",
+  "name": "Sony Alpha 7R IV",
+  "brand": "sony",
+  "rated_life": 500000,
+  "shutter_type": "低振動電磁驅動機械快門"
+ },
+ {
+  "key": "ILCE-7M4",
+  "name": "Sony Alpha 7 IV",
+  "brand": "sony",
+  "rated_life": 200000,
+  "shutter_type": "電子控制縱走式焦平面快門"
+ },
+ {
+  "key": "ILCE-7M3",
+  "name": "Sony Alpha 7 III",
+  "brand": "sony",
+  "rated_life": 200000,
+  "shutter_type": "電子控制縱走式焦平面快門"
+ },
+ {
+  "key": "ILCE-7SM3",
+  "name": "Sony Alpha 7S III",
+  "brand": "sony",
+  "rated_life": 200000,
+  "shutter_type": "電子控制縱走式焦平面快門"
+ },
+ {
+  "key": "ILCE-7CR",
+  "name": "Sony Alpha 7CR",
+  "brand": "sony",
+  "rated_life": 200000,
+  "shutter_type": "電子前簾與機械快門"
+ },
+ {
+  "key": "ILCE-7C",
+  "name": "Sony Alpha 7C",
+  "brand": "sony",
+  "rated_life": 200000,
+  "shutter_type": "電子前簾與輕量機械快門"
+ },
+ {
+  "key": "ILME-FX3",
+  "name": "Sony FX3",
+  "brand": "sony",
+  "rated_life": 200000,
+  "shutter_type": "電子控制縱走式焦平面快門"
+ },
+ {
+  "key": "ILCE-6700",
+  "name": "Sony Alpha 6700",
+  "brand": "sony",
+  "rated_life": 200000,
+  "shutter_type": "電子控制縱走式焦平面快門"
+ },
+ {
+  "key": "GFX 100 II",
+  "name": "Fujifilm GFX 100 II",
+  "brand": "fujifilm",
+  "rated_life": 150000,
+  "shutter_type": "中片幅減震雙簾機械快門"
+ },
+ {
+  "key": "GFX 100S",
+  "name": "Fujifilm GFX 100S",
+  "brand": "fujifilm",
+  "rated_life": 150000,
+  "shutter_type": "中片幅減震雙簾機械快門"
+ },
+ {
+  "key": "X-T5",
+  "name": "Fujifilm X-T5",
+  "brand": "fujifilm",
+  "rated_life": 150000,
+  "shutter_type": "高速超薄磁石機械快門"
+ },
+ {
+  "key": "X-T4",
+  "name": "Fujifilm X-T4",
+  "brand": "fujifilm",
+  "rated_life": 300000,
+  "shutter_type": "高耐用度減震磁石機械快門"
+ },
+ {
+  "key": "X-H2S",
+  "name": "Fujifilm X-H2S",
+  "brand": "fujifilm",
+  "rated_life": 500000,
+  "shutter_type": "旗艦超高耐久機械快門"
+ },
+ {
+  "key": "X-H2",
+  "name": "Fujifilm X-H2",
+  "brand": "fujifilm",
+  "rated_life": 500000,
+  "shutter_type": "旗艦超高耐久機械快門"
+ },
+ {
+  "key": "X-Pro3",
+  "name": "Fujifilm X-Pro3",
+  "brand": "fujifilm",
+  "rated_life": 150000,
+  "shutter_type": "電子控制縱走式焦平面快門"
+ },
+ {
+  "key": "PENTAX K-1 Mark II",
+  "name": "Pentax K-1 Mark II",
+  "brand": "pentax",
+  "rated_life": 300000,
+  "shutter_type": "全片幅專業高速防滴防塵機械快門"
+ },
+ {
+  "key": "PENTAX K-3 Mark III",
+  "name": "Pentax K-3 Mark III",
+  "brand": "pentax",
+  "rated_life": 300000,
+  "shutter_type": "高速輕量高耐用機械快門"
+ },
+ {
+  "key": "RICOH GR III",
+  "name": "Ricoh GR III",
+  "brand": "ricoh",
+  "rated_life": 100000,
+  "shutter_type": "鏡間葉片快門 (Leaf Shutter)"
+ }
+]
