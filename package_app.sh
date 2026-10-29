@@ -32,18 +32,18 @@ else
     echo "Note: sparkle_public_key.txt not found: building WITHOUT update checks."
 fi
 
-echo "[1/5] Building release binary..."
-swift build -c release
+echo "[1/5] Building release binary (universal: arm64 + x86_64)..."
+swift build -c release --arch arm64 --arch x86_64
 
-BIN_PATH="$SCRIPT_DIR/.build/release/CameraShutterCount"
-if [ ! -f "$BIN_PATH" ]; then
-    BIN_PATH=$(find "$SCRIPT_DIR/.build" -type f -perm +111 -name "CameraShutterCount" | grep -i "release" | head -n 1)
-fi
-if [ -z "$BIN_PATH" ] || [ ! -f "$BIN_PATH" ]; then
-    echo "Error: Release binary not found." >&2
-    exit 1
-fi
-SPARKLE_FW="$SCRIPT_DIR/.build/release/Sparkle.framework"
+PRODUCTS="$SCRIPT_DIR/.build/out/Products/Release"
+BIN_PATH="$PRODUCTS/CameraShutterCount"
+[ -f "$BIN_PATH" ] || { echo "Error: Release binary not found at $BIN_PATH." >&2; exit 1; }
+ARCHS="$(lipo -archs "$BIN_PATH")"
+case "$ARCHS" in
+    *arm64*x86_64*|*x86_64*arm64*) ;;
+    *) echo "Error: expected a universal binary, got: $ARCHS" >&2; exit 1 ;;
+esac
+SPARKLE_FW="$PRODUCTS/Sparkle.framework"
 [ -d "$SPARKLE_FW" ] || { echo "Error: Sparkle.framework not found in the release build." >&2; exit 1; }
 
 APP_DIR="$SCRIPT_DIR/CameraShutterCount.app"
@@ -60,13 +60,23 @@ chmod +x "$MACOS_DIR/CameraShutterCount"
 
 # Sparkle goes to Contents/Frameworks, found through an rpath added to the executable.
 ditto "$SPARKLE_FW" "$CONTENTS_DIR/Frameworks/Sparkle.framework"
-install_name_tool -add_rpath "@executable_path/../Frameworks" "$MACOS_DIR/CameraShutterCount"
-# Drop the build machine's rpaths: folders outside the bundle where another program could put a fake
-# Sparkle.framework. Only the system Swift runtime and the bundle remain.
-otool -l "$MACOS_DIR/CameraShutterCount" | awk '$1 == "cmd" { rp = ($2 == "LC_RPATH") } rp && $1 == "path" { print $2 }' |
-  while IFS= read -r p; do
-    case "$p" in @*|/usr/lib/swift) ;; *) install_name_tool -delete_rpath "$p" "$MACOS_DIR/CameraShutterCount" ;; esac
-  done
+
+# Per architecture: add the bundle rpath and drop the build machine's rpaths (folders outside the bundle where
+# another program could put a fake Sparkle.framework). Only the system Swift runtime and the bundle remain.
+# A universal binary is split first because the two slices carry different build-machine rpaths.
+APP_BIN="$MACOS_DIR/CameraShutterCount"
+THIN_DIR="$(mktemp -d)"
+trap 'rm -rf "$THIN_DIR"' EXIT
+for arch in $(lipo -archs "$APP_BIN"); do
+    lipo -thin "$arch" "$APP_BIN" -output "$THIN_DIR/$arch"
+    install_name_tool -add_rpath "@executable_path/../Frameworks" "$THIN_DIR/$arch"
+    otool -l "$THIN_DIR/$arch" | awk '$1 == "cmd" { rp = ($2 == "LC_RPATH") } rp && $1 == "path" { print $2 }' |
+      while IFS= read -r p; do
+        case "$p" in @*|/usr/lib/swift) ;; *) install_name_tool -delete_rpath "$p" "$THIN_DIR/$arch" ;; esac
+      done
+done
+lipo -create "$THIN_DIR"/* -output "$APP_BIN"
+chmod +x "$APP_BIN"
 
 if [ -f "$SCRIPT_DIR/Resources/AppIcon.icns" ]; then
     cp "$SCRIPT_DIR/Resources/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
