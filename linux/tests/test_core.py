@@ -179,6 +179,11 @@ class AuditFixTests(unittest.TestCase):
             f.write('[{"camera_name":"A","brand":"Canon","serial":"S","shutter_count":1,"rated_life":Infinity,"method":"EXIF MakerNotes Metadata","timestamp":1}, ' + json.dumps(good) + "]")
         self.assertEqual(len(history.History(path).items), 1)
 
+    def test_update_check_is_off_by_default(self):
+        from csc.config import Config
+        d = tempfile.mkdtemp(prefix="csc-cfg-")
+        self.assertFalse(Config(os.path.join(d, "config.json")).get("check_updates"))
+
     def test_config_write_failure_does_not_raise(self):
         from csc.config import Config
         d = tempfile.mkdtemp(prefix="csc-cfg-")

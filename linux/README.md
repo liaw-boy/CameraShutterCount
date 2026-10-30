@@ -25,9 +25,9 @@ python3 bin/camera-shutter-count
   Only get-config calls are used; nothing is ever written, captured or deleted (a test enforces this).
   Many newer bodies do not expose a counter over USB; use a photo file for those.
 - **History**: stored in `~/.local/share/camera-shutter-count/history.json` (private, 500 entries). CSV/JSON export.
-- **Updates**: at start-up the app asks GitHub for the latest release and shows a notice. It never
-  downloads or installs anything by itself. Disable with `"check_updates": false` in
-  `~/.config/camera-shutter-count/config.json`.
+- **Updates**: off by default, so the app makes no network connection. Set `"check_updates": true` in
+  `~/.config/camera-shutter-count/config.json` and it asks GitHub for the latest release at start-up and shows a
+  notice. It never downloads or installs anything by itself.
 
 ## Development
 

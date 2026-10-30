@@ -13,7 +13,7 @@ def default_path() -> str:
 
 
 class Config:
-    DEFAULTS = {"exiftool_path": "", "check_updates": True}
+    DEFAULTS = {"exiftool_path": "", "check_updates": False}
 
     def __init__(self, path: str | None = None):
         self.path = path or default_path()
