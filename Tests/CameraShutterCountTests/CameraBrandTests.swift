@@ -29,4 +29,14 @@ final class UnknownModelTests: XCTestCase {
     func testKnownModelKeepsItsRatedLife() {
         XCTAssertEqual(CameraModelDatabase.lookup(name: "Canon EOS 5D Mark IV").ratedLife, 150_000)
     }
+    
+    func testOverlappingModelNamesPickTheMostSpecificEntry() {
+        for _ in 0..<20 {  // dictionary order varies between runs
+            XCTAssertEqual(CameraModelDatabase.lookup(name: "Canon EOS R5 Mark II").name, "Canon EOS R5 Mark II")
+            XCTAssertEqual(CameraModelDatabase.lookup(name: "Canon EOS R5").name, "Canon EOS R5")
+            XCTAssertEqual(CameraModelDatabase.lookup(name: "Canon EOS 5DS R").name, "Canon EOS 5DS R")
+            XCTAssertEqual(CameraModelDatabase.lookup(name: "Canon EOS 5D Mark II").name, "Canon EOS 5D Mark II")
+            XCTAssertEqual(CameraModelDatabase.lookup(name: "Canon EOS R").name, "Canon EOS R")
+        }
+    }
 }

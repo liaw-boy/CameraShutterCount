@@ -184,11 +184,11 @@ public enum CameraModelDatabase {
     }
     
     public static func lookup(name: String) -> CameraModelInfo {
-        for (key, info) in knownModels {
-            if name.localizedCaseInsensitiveContains(key) {
-                return info
-            }
-        }
+        // Longest matching key wins, so "5D Mark IV" is never taken for "5D" or "5D Mark II".
+        let best = knownModels
+            .filter { name.localizedCaseInsensitiveContains($0.key) }
+            .max { $0.key.count < $1.key.count }
+        if let best { return best.value }
         let detectedBrand = CameraBrand.detect(from: name)
         return CameraModelInfo(
             name: name,
