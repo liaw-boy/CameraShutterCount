@@ -18,6 +18,8 @@ public class CameraManager: NSObject, ObservableObject {
     @Published public var exifToolURL: URL?
     
     private var deviceBrowser: ICDeviceBrowser!
+    /// Set when the user asked for a reading while the session was still opening.
+    private var readRequested = false
     private var transactionCounter: UInt32 = 1
     public static let historyLimit = 500
     private let exifToolPathKey = "CameraShutterCount_ExifToolPath"
@@ -214,10 +216,30 @@ public class CameraManager: NSObject, ObservableObject {
         let name = camera.name ?? "Unknown Device"
         let brand = CameraBrand.detect(from: name)
         
+        // Only Canon and Nikon have a USB reader. Anything else (a card reader, Sony, ...) gets no session and
+        // no command at all.
+        guard brand.supportsUSBReading else {
+            await MainActor.run {
+                self.detectedBrand = brand
+                self.errorMessage = "此裝置（\(name)）無法經由 USB 讀取快門次數，請改拖曳照片檔案檢測。"
+                self.isReading = false
+            }
+            log("略過 \(name)：不是可 USB 讀取的相機，未開啟連線。")
+            return
+        }
+        
         await MainActor.run {
             self.isReading = true
             self.errorMessage = nil
             self.detectedBrand = brand
+        }
+        
+        // The session is opened here, on the user's request, never when the device merely appears.
+        if !camera.hasOpenSession {
+            readRequested = true
+            log("正在開啟相機連線通訊工作階段...")
+            openSession(camera)
+            return
         }
         log("正在向 [\(brand.rawValue)] 裝置 \(name) 發起快門查詢...")
         
@@ -252,6 +274,25 @@ public class CameraManager: NSObject, ObservableObject {
     }
 }
 
+extension CameraManager {
+    /// Kept in a synchronous method so the delegate-based variant is used (the async one would skip the callbacks).
+    private func openSession(_ camera: ICCameraDevice) {
+        camera.requestOpenSession()
+    }
+    
+    /// Closes the session (if any) and forgets the device. Safe to call at any time.
+    public func disconnectCamera() {
+        readRequested = false
+        if let camera = connectedCamera, camera.hasOpenSession { camera.requestCloseSession() }
+        connectedCamera = nil
+        isConnected = false
+        isReading = false
+        currentReport = nil
+        cameraName = "未連接相機"
+        detectedBrand = .generic
+    }
+}
+
 // MARK: - ICDeviceBrowserDelegate & ICCameraDeviceDelegate
 extension CameraManager: ICDeviceBrowserDelegate, ICCameraDeviceDelegate {
     public func deviceBrowser(_ browser: ICDeviceBrowser, didAdd device: ICDevice, moreComing: Bool) {
@@ -262,8 +303,8 @@ extension CameraManager: ICDeviceBrowserDelegate, ICCameraDeviceDelegate {
             self.detectedBrand = CameraBrand.detect(from: cameraName)
             self.isConnected = true
             camera.delegate = self
-            camera.requestOpenSession()
-            log("正在開啟相機連線通訊工作階段...")
+            // Detected only: no session is opened and nothing is sent until the user asks for a reading.
+            log("已偵測到裝置，等待你按下「讀取快門」。")
         }
     }
     
@@ -271,10 +312,12 @@ extension CameraManager: ICDeviceBrowserDelegate, ICCameraDeviceDelegate {
         log("相機已拔除中斷: \(device.name ?? "Unknown")")
         if self.connectedCamera == device {
             Task { @MainActor in
+                self.readRequested = false
                 self.connectedCamera = nil
                 self.cameraName = "未連接相機"
                 self.detectedBrand = .generic
                 self.isConnected = false
+                self.isReading = false
                 self.currentReport = nil
             }
         }
@@ -286,6 +329,9 @@ extension CameraManager: ICDeviceBrowserDelegate, ICCameraDeviceDelegate {
         Task { @MainActor in
             self.isConnected = true
             self.cameraName = camera.name ?? "相機裝置"
+            // Read only if the user asked; a session opened by anything else triggers nothing.
+            guard self.readRequested else { return }
+            self.readRequested = false
             await self.readShutterCount()
         }
     }
@@ -295,6 +341,8 @@ extension CameraManager: ICDeviceBrowserDelegate, ICCameraDeviceDelegate {
             self.log("開啟相機通訊會話失敗: \(error.localizedDescription)")
             Task { @MainActor in
                 self.errorMessage = "連線錯誤: \(error.localizedDescription)"
+                self.readRequested = false
+                self.isReading = false
             }
         }
     }

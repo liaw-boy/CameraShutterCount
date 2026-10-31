@@ -27,3 +27,9 @@ public enum CameraBrand: String, CaseIterable, Identifiable, Codable, Sendable {
         return .generic
     }
 }
+
+extension CameraBrand {
+    /// Brands that have a USB reader (see CameraDriverRegistry). Sony is file-only, and a card reader or any
+    /// unknown device must never get a session or a command.
+    public var supportsUSBReading: Bool { self == .canon || self == .nikon }
+}

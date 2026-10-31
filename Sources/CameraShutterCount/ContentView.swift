@@ -111,11 +111,7 @@ public struct ContentView: View {
     }
     
     private func disconnect() {
-        cameraManager.isConnected = false
-        cameraManager.connectedCamera = nil
-        cameraManager.currentReport = nil
-        cameraManager.cameraName = "未連接相機"
-        cameraManager.detectedBrand = .generic
+        cameraManager.disconnectCamera()
     }
     
     // MARK: - Tab selector
@@ -677,9 +673,10 @@ public struct ContentView: View {
                 Button("複製報告") { copyReport(report: report) }
                     .buttonStyle(CSButtonStyle(kind: .secondary))
             }
-            Button("重新讀取") { Task { await cameraManager.readShutterCount() } }
+            Button(cameraManager.currentReport == nil ? "讀取快門" : "重新讀取") { Task { await cameraManager.readShutterCount() } }
                 .buttonStyle(CSButtonStyle(kind: .primary, tint: CS.brand(cameraManager.detectedBrand)))
-                .disabled(!cameraManager.isConnected || cameraManager.isReading)
+                .disabled(!cameraManager.isConnected || cameraManager.isReading
+                           || !cameraManager.detectedBrand.supportsUSBReading)
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
@@ -902,9 +899,19 @@ public struct ContentView: View {
     // MARK: - Waiting / log
     private var connectedWaitingView: some View {
         VStack(spacing: 14) {
-            ProgressView().controlSize(.regular)
-            Text("正在向 \(cameraManager.detectedBrand.rawValue) 相機發送 PTP 指令讀取快門…")
-                .font(.system(size: 14)).foregroundColor(CS.textDim)
+            if cameraManager.isReading {
+                ProgressView().controlSize(.regular)
+                Text("正在向 \(cameraManager.detectedBrand.rawValue) 相機發送 PTP 指令讀取快門…")
+                    .font(.system(size: 14)).foregroundColor(CS.textDim)
+            } else {
+                Text("已偵測到 \(cameraManager.cameraName)")
+                    .font(.system(size: 16, weight: .semibold)).foregroundColor(CS.text)
+                Text(cameraManager.detectedBrand.supportsUSBReading
+                     ? "尚未讀取。按右下角「讀取快門」才會連線並送出讀取指令。"
+                     : "這個裝置無法經由 USB 讀取快門次數（讀卡機或不支援的機型），請改拖曳照片檔案。")
+                    .font(.system(size: 14)).foregroundColor(CS.textDim)
+                    .multilineTextAlignment(.center)
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(34)

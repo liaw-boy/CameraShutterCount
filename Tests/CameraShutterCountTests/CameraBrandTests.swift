@@ -39,4 +39,14 @@ final class UnknownModelTests: XCTestCase {
             XCTAssertEqual(CameraModelDatabase.lookup(name: "Canon EOS R").name, "Canon EOS R")
         }
     }
+    
+    func testOnlyCanonAndNikonAreReadOverUSB() {
+        XCTAssertTrue(CameraBrand.canon.supportsUSBReading)
+        XCTAssertTrue(CameraBrand.nikon.supportsUSBReading)
+        for brand in [CameraBrand.sony, .fujifilm, .pentax, .ricoh, .generic] {
+            XCTAssertFalse(brand.supportsUSBReading, "\(brand)")
+        }
+        // A memory card shows up as a "camera" named after its volume.
+        XCTAssertFalse(CameraBrand.detect(from: "Untitled").supportsUSBReading)
+    }
 }
