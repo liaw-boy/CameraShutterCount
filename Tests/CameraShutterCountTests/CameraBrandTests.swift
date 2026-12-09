@@ -49,4 +49,11 @@ final class UnknownModelTests: XCTestCase {
         // A memory card shows up as a "camera" named after its volume.
         XCTAssertFalse(CameraBrand.detect(from: "Untitled").supportsUSBReading)
     }
+    
+    func testMPUChannelIsOnlyOpenForTheVerifiedBody() {
+        XCTAssertTrue(CameraModelDatabase.isMPUChannelVerified(name: "Canon EOS 5D Mark IV"))
+        for name in ["Canon EOS 90D", "Canon EOS 5DS", "Canon EOS 5D Mark III", "Canon EOS R5", "Untitled", ""] {
+            XCTAssertFalse(CameraModelDatabase.isMPUChannelVerified(name: name), name)
+        }
+    }
 }

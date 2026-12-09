@@ -183,6 +183,14 @@ public enum CameraModelDatabase {
         Array(knownModels.values).sorted { $0.name < $1.name }
     }
     
+    /// Bodies whose Canon MPU (0x9052) command channel has been checked against a real camera. A 90D answered
+    /// MonOpen by freezing with Err 70, so every other body is kept away from that channel.
+    private static let mpuVerifiedModels = ["Canon EOS 5D Mark IV"]
+    
+    public static func isMPUChannelVerified(name: String) -> Bool {
+        mpuVerifiedModels.contains(lookup(name: name).name)
+    }
+    
     public static func lookup(name: String) -> CameraModelInfo {
         // Longest matching key wins, so "5D Mark IV" is never taken for "5D" or "5D Mark II".
         let best = knownModels
