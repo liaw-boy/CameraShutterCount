@@ -15,3 +15,8 @@ dist/
 __pycache__/
 *.pyc
 .venv/
+.env
+.env.*
+*.pem
+*.p12
+*.key
