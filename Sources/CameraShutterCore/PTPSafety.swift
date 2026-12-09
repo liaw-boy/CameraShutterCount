@@ -6,7 +6,8 @@ public enum PTPSafety {
     /// GetDeviceInfo, GetDevicePropValue, Canon factory send / receive.
     public static let allowedOpcodes: Set<UInt16> = [0x1001, 0x1015, 0x9052, 0x9053]
     
-    public static func validate(packet: Data, outData: Data?) throws {
+    /// `deviceName` is the name the camera reports; the Canon MPU opcodes are refused unless it is a verified body.
+    public static func validate(packet: Data, outData: Data?, deviceName: String) throws {
         // Container: length(4) type(2) code(2) txId(4) params...
         guard packet.count >= 12 else { throw refusal("truncated PTP command") }
         let type = UInt16(packet[4]) | UInt16(packet[5]) << 8
@@ -14,6 +15,13 @@ public enum PTPSafety {
         guard type == 1 else { throw refusal("not a command container") }
         guard allowedOpcodes.contains(code) else {
             throw refusal(String(format: "opcode 0x%04X is not on the read-only allowlist", code))
+        }
+        
+        if code == 0x9052 || code == 0x9053 {
+            // A 90D froze with Err 70 on MonOpen: the factory channel stays shut for unverified bodies.
+            guard CameraModelDatabase.isMPUChannelVerified(name: deviceName) else {
+                throw refusal("Canon factory channel is not verified for this camera model")
+            }
         }
         
         if code == 0x9052 {

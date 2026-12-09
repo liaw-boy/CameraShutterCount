@@ -4,7 +4,7 @@ import ImageCaptureCore
 extension ICCameraDevice {
     /// The only way drivers talk to the camera: validated against the read-only allowlist first.
     func sendReadOnly(_ packet: Data, outData: Data?) async throws -> (Data, Data) {
-        try PTPSafety.validate(packet: packet, outData: outData)
+        try PTPSafety.validate(packet: packet, outData: outData, deviceName: name ?? "")
         return try await requestSendPTPCommand(packet, outData: outData)
     }
 }

@@ -185,18 +185,22 @@ public enum CameraModelDatabase {
     
     /// Bodies whose Canon MPU (0x9052) command channel has been checked against a real camera. A 90D answered
     /// MonOpen by freezing with Err 70, so every other body is kept away from that channel.
-    private static let mpuVerifiedModels = ["Canon EOS 5D Mark IV"]
+    /// Matched by database key, never by display name, so the untrusted device name cannot stand in for one.
+    private static let mpuVerifiedKeys: Set<String> = ["EOS 5D Mark IV"]
     
     public static func isMPUChannelVerified(name: String) -> Bool {
-        mpuVerifiedModels.contains(lookup(name: name).name)
+        bestKey(for: name).map(mpuVerifiedKeys.contains) ?? false
+    }
+    
+    /// Longest matching key wins, so "5D Mark IV" is never taken for "5D" or "5D Mark II".
+    private static func bestKey(for name: String) -> String? {
+        knownModels.keys
+            .filter { name.localizedCaseInsensitiveContains($0) }
+            .max { $0.count < $1.count }
     }
     
     public static func lookup(name: String) -> CameraModelInfo {
-        // Longest matching key wins, so "5D Mark IV" is never taken for "5D" or "5D Mark II".
-        let best = knownModels
-            .filter { name.localizedCaseInsensitiveContains($0.key) }
-            .max { $0.key.count < $1.key.count }
-        if let best { return best.value }
+        if let key = bestKey(for: name), let info = knownModels[key] { return info }
         let detectedBrand = CameraBrand.detect(from: name)
         return CameraModelInfo(
             name: name,
