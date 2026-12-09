@@ -20,3 +20,7 @@ __pycache__/
 *.pem
 *.p12
 *.key
+
+# graphify: only the graph is tracked
+graphify-out/*
+!graphify-out/graph.json
