@@ -6,7 +6,7 @@ Cross-platform camera shutter count & lifespan tool: macOS (SwiftUI + ImageCaptu
 - macOS tests: `swift test`
 - macOS build: `swift build`
 - macOS app packaging: `./package_app.sh` (release flow: `./release.sh`, version in `VERSION`)
-- Linux tests: `python3 -m pytest linux/tests` (or `python3 -m unittest discover -s linux/tests`)
+- Linux tests: `python3 -m unittest discover -s linux/tests`
 
 ## Layout
 - `Sources/CameraShutterCore/` — Core parsing, USB protocol, shutter lifespan DB

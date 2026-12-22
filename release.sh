@@ -52,6 +52,7 @@ if [ "$PUBLISH" = 1 ]; then
   fi
   grep -qE "^## $VERSION — [0-9]{4}-[0-9]{2}-[0-9]{2}" CHANGELOG.md \
     || { echo "CHANGELOG.md needs a dated heading: '## $VERSION — YYYY-MM-DD' (not '尚未發佈')" >&2; exit 1; }
+  [ -f sparkle_public_key.txt ] || { echo "missing sparkle_public_key.txt: this release could never update itself" >&2; exit 1; }
   [ -f "$DEB" ] || { echo "missing $DEB: build it on Linux (linux/packaging/build_deb.sh) and copy it to dist/" >&2; exit 1; }
   ./package_app.sh      # clean build of exactly this commit
 fi
