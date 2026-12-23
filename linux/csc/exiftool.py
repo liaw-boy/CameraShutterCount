@@ -91,18 +91,21 @@ def run_limited(argv: Sequence[str], timeout: float, max_bytes: int) -> Union[by
         return "too_large" if len(data) > max_bytes else data
 
 
-def _kill_group(proc: subprocess.Popen) -> None:
+def _signal_group(proc: subprocess.Popen, sig: int) -> None:
     try:
-        os.killpg(proc.pid, signal.SIGTERM)
+        os.killpg(proc.pid, sig)
     except ProcessLookupError:
-        return
+        pass
+    except PermissionError:      # macOS says this instead when every process left in the group has already ended
+        proc.send_signal(sig)    # does nothing if the program has ended
+
+
+def _kill_group(proc: subprocess.Popen) -> None:
+    _signal_group(proc, signal.SIGTERM)
     deadline = time.monotonic() + 2
     while proc.poll() is None and time.monotonic() < deadline:
         time.sleep(0.05)
-    try:
-        os.killpg(proc.pid, signal.SIGKILL)
-    except ProcessLookupError:
-        pass
+    _signal_group(proc, signal.SIGKILL)
 
 
 def verify_version(path: str, timeout: float = 5) -> bool:

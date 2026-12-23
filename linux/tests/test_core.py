@@ -122,6 +122,12 @@ class ExifToolTests(unittest.TestCase):
         r = exiftool.read_file("/tmp/a.cr3", tool, timeout=10)
         self.assertEqual(r.kind, "tool_failed")
 
+    def test_group_that_already_ended_is_not_an_error(self):
+        _, tool = make_script("yes '{}' | head -c 5000000; sleep 5")
+        with mock.patch("os.killpg", side_effect=PermissionError):
+            r = exiftool.read_file("/tmp/a.cr3", tool, timeout=10)
+        self.assertEqual(r.kind, "tool_failed")
+
     def test_hung_tool_times_out_and_is_killed(self):
         _, tool = make_script("trap '' TERM; sleep 30")
         start = time.monotonic()
