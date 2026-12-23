@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import csv
 import io
+import glob
 import json
 import os
+import shutil
 import tempfile
 from datetime import datetime, timezone
 from typing import List, Optional
@@ -50,6 +52,8 @@ class History:
     def __init__(self, path: Optional[str] = None):
         self.path = path or default_path()
         self.items: List[Report] = []
+        self.saved = True                       # False when the last change did not reach the disk
+        self._backup_failed = False
         self._load()
 
     def _load(self) -> None:
@@ -64,35 +68,62 @@ class History:
         if not isinstance(raw, list):
             self._keep_backup()
             return
+        damaged = False
         for entry in raw[:LIMIT]:
             try:
                 self.items.append(Report.from_dict(entry))
             except (KeyError, ValueError, TypeError, OverflowError, OSError, AttributeError):
-                continue   # skip damaged entries, keep the rest
+                damaged = True   # skip damaged entries, keep the rest
+        if damaged:
+            self._keep_backup(copy=True)        # the readable entries stay in place until the save succeeds
+            self._save()
 
-    def _keep_backup(self) -> None:
+    def _keep_backup(self, copy: bool = False) -> None:
+        backup, n = self.path + ".bak", 1
+        while os.path.lexists(backup):
+            n += 1
+            backup = f"{self.path}.bak{n}"
         try:
-            os.replace(self.path, self.path + ".bak")
+            if copy:
+                shutil.copyfile(self.path, backup)
+            else:
+                os.replace(self.path, backup)
+            os.chmod(backup, 0o600)
         except OSError:
-            pass
+            self._backup_failed = os.path.lexists(self.path)   # the original is still there: do not save over it
+            self.saved = not self._backup_failed
+            if copy:
+                try:
+                    os.unlink(backup)                          # half a copy is no backup
+                except OSError:
+                    pass
 
     def _save(self) -> None:
         directory = os.path.dirname(self.path)
-        os.makedirs(directory, mode=0o700, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=directory, prefix=".history-")
+        self.saved = False
+        if self._backup_failed:
+            return
+        tmp = None
         try:
+            os.makedirs(directory, mode=0o700, exist_ok=True)
+            fd, tmp = tempfile.mkstemp(dir=directory, prefix=".history-")
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 json.dump([r.to_dict() for r in self.items], f, ensure_ascii=False)
             os.chmod(tmp, 0o600)
             os.replace(tmp, self.path)
-        except OSError:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
+            self.saved = True
+        except (OSError, ValueError):
+            if tmp:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
 
     def record(self, report: Report) -> None:
-        self.items = [r for r in self.items if not (r.serial == report.serial and r.shutter_count == report.shutter_count)]
+        # Bodies without a serial are told apart by model; with one, USB and files may spell the model differently.
+        no_serial = report.serial.strip() in ("", "N/A")
+        self.items = [r for r in self.items if not (r.serial == report.serial and r.shutter_count == report.shutter_count
+                                                    and (not no_serial or r.camera_name == report.camera_name))]
         self.items.insert(0, report)
         del self.items[LIMIT:]
         self._save()
@@ -103,7 +134,13 @@ class History:
 
     def clear(self) -> None:
         self.items = []
+        self._backup_failed = False             # asked to delete everything, the unreadable file included
         self._save()
+        for backup in glob.glob(glob.escape(self.path) + ".bak*"):   # they hold serial numbers and file names too
+            try:
+                os.unlink(backup)
+            except OSError:
+                self.saved = False
 
     def trend(self, serial: str) -> List[Report]:
         key = serial.strip()

@@ -5,6 +5,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -34,6 +35,19 @@ class ModelsAndDatabase(unittest.TestCase):
         self.assertEqual(database.lookup("Canon EOS 5D Mark III").rated_life, 150_000)
         self.assertEqual(database.lookup("Canon EOS 5D Mark III").key, "EOS 5D Mark III")
         self.assertEqual(database.lookup("Canon EOS 1D X Mark III").key, "EOS 1D X Mark III")
+
+    def test_similar_model_is_never_taken_for_another(self):
+        for name in ("NIKON D5300", "NIKON D5600", "Canon EOS R1", "Canon EOS R100", "Canon EOS R6 Mark III", "Canon EOS R5 C",
+                     "ILCE-1M2", "ILCE-7CM2", "RICOH GR IIIx", "NIKON Z5_2"):
+            self.assertEqual(database.lookup(name).rated_life, 0, name)
+
+    def test_spellings_found_in_files_match_the_database(self):
+        for spelling, key in (("NIKON Z 8", "Nikon Z8"), ("NIKON Z 6_2", "Nikon Z6 II"), ("NIKON Z6_3", "Nikon Z6 III"),
+                              ("Canon EOS R6m2", "EOS R6 Mark II"), ("Canon EOS-1D X Mark II", "EOS 1D X Mark II"),
+                              ("GFX100S", "GFX 100S"), ("ILCE-7M4", "ILCE-7M4"), ("PENTAX K-1 Mark II", "PENTAX K-1 Mark II")):
+            self.assertEqual(database.lookup(spelling).key, key)
+        for m in database.all_models():
+            self.assertEqual(database.lookup(m.key), m)
 
     def test_unknown_model_has_no_rated_life(self):
         info = database.lookup("Acme Imaginary X1")
@@ -214,6 +228,24 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(history.History(self.path).items, [])
         self.assertEqual(stat.S_IMODE(os.stat(self.path).st_mode), 0o600)
 
+    def test_same_count_without_serial_keeps_both_cameras(self):
+        h = history.History(self.path)
+        h.record(self.rep(100, serial="N/A", name="Acme X1")); h.record(self.rep(100, serial="N/A", name="Acme X2"))
+        self.assertEqual(len(h.items), 2)
+        h.record(self.rep(7, name="Acme DSC X1")); h.record(self.rep(7, name="Acme X1"))   # same serial, other spelling
+        self.assertEqual(len(h.items), 3)
+
+    def test_unwritable_folder_is_reported_and_does_not_raise(self):
+        blocker = os.path.join(self.dir, "file")
+        open(blocker, "w").close()
+        h = history.History(self.path)
+        h.path = os.path.join(blocker, "sub", "history.json")
+        h.record(self.rep(1))
+        self.assertFalse(h.saved)
+        h.path = self.path
+        h.record(self.rep(2))
+        self.assertTrue(h.saved)
+
     def test_limit(self):
         h = history.History(self.path)
         for i in range(history.LIMIT + 20):
@@ -226,9 +258,52 @@ class HistoryTests(unittest.TestCase):
         with open(self.path, "w") as f:
             f.write(json.dumps([self.rep(5).to_dict(), {"nonsense": 1}]))
         self.assertEqual(len(history.History(self.path).items), 1)
+        with open(self.path + ".bak") as f:
+            self.assertIn("nonsense", f.read())
+        self.assertEqual(stat.S_IMODE(os.stat(self.path + ".bak").st_mode), 0o600)
         with open(self.path, "w") as f:
             f.write("{broken")
+        h = history.History(self.path)
+        self.assertEqual(h.items, [])
+        with open(self.path + ".bak2") as f:           # the first backup is not overwritten
+            self.assertEqual(f.read(), "{broken")
+        h.clear()
+        self.assertEqual(os.listdir(os.path.dirname(self.path)), ["history.json"])
+
+    def test_unreadable_history_is_not_saved_over_when_the_backup_fails(self):
+        os.makedirs(os.path.dirname(self.path))
+        with open(self.path, "w") as f:
+            f.write("{broken")
+        with mock.patch.object(history.os, "replace", side_effect=OSError):
+            h = history.History(self.path)
+        h.record(self.rep(1))
+        self.assertFalse(h.saved)
+        with open(self.path) as f:
+            self.assertEqual(f.read(), "{broken")
+        h.clear()
+        self.assertTrue(h.saved)
         self.assertEqual(history.History(self.path).items, [])
+
+    def test_partly_damaged_history_survives_a_full_disk(self):
+        os.makedirs(os.path.dirname(self.path))
+        original = json.dumps([self.rep(5).to_dict(), {"broken": 1}])
+        for target, name in ((history.shutil, "copyfile"), (history.tempfile, "mkstemp")):
+            with open(self.path, "w") as f:
+                f.write(original)
+            with mock.patch.object(target, name, side_effect=OSError):
+                h = history.History(self.path)
+            self.assertEqual(len(h.items), 1)
+            self.assertFalse(h.saved)
+            with open(self.path) as f:
+                self.assertEqual(f.read(), original)
+
+    def test_file_name_that_is_not_utf8_can_be_saved(self):
+        name = os.fsdecode(b"\xa4\xa4.CR3")
+        report = exiftool.parse_json(b'[{"ShutterCount": 5, "Model": "Acme X1"}]', name)
+        h = history.History(self.path)
+        h.record(report)
+        self.assertTrue(h.saved)
+        self.assertEqual(len(history.History(self.path).items), 1)
 
     def test_trend(self):
         h = history.History(self.path)
@@ -267,6 +342,13 @@ class UsbTests(unittest.TestCase):
         finally:
             usb.gp = saved
 
+    def test_next_camera(self):
+        self.assertEqual(usb.next_camera(None, ["A"]), "A")
+        self.assertEqual(usb.next_camera("A", ["B", "A"]), "A")
+        self.assertEqual(usb.next_camera("A", ["B"]), "B")      # swapped between two checks
+        self.assertIsNone(usb.next_camera("A", []))
+        self.assertEqual(usb.next_camera("A", None), "A")       # a failed check is not an unplug
+
     def test_reads_counter_from_fake_library(self):
         class Widget:
             def __init__(self, name, value=None, kids=()):
@@ -282,6 +364,7 @@ class UsbTests(unittest.TestCase):
             def init(self): pass
             def get_config(self): return Widget("main", kids=[Widget("status", kids=[Widget("shuttercounter", "4321"), Widget("serialnumber", "SN-TEST-1")])])
             def exit(self): FakeCamera.exited = True
+            def get_abilities(self): return type("Abilities", (), {"model": "Nikon Z8"})
 
         class FakeGp:
             GP_WIDGET_SECTION = "section"
@@ -289,7 +372,8 @@ class UsbTests(unittest.TestCase):
 
         saved, usb.gp = usb.gp, FakeGp
         try:
-            r = usb.read_counter("Nikon Z8")
+            r = usb.read_counter("Nikon D850")                 # another camera than expected answered
+            self.assertEqual(r.camera_name, "Nikon Z8")
             self.assertEqual((r.shutter_count, r.serial, r.method, r.brand), (4321, "SN-TEST-1", Method.USB, Brand.NIKON))
             self.assertTrue(FakeCamera.exited)
         finally:

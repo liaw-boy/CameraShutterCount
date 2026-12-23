@@ -16,6 +16,7 @@ public struct ContentView: View {
     @State private var confirmClear = false
     @State private var copiedNotice = false
     @State private var copiedCommand = false
+    @State private var analysisNumber = 0
     
     private var appVersion: String {
         (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "開發版"
@@ -703,7 +704,7 @@ public struct ContentView: View {
             UTType(filenameExtension: "arw") ?? .data,
             UTType(filenameExtension: "raf") ?? .data,
             UTType(filenameExtension: "dng") ?? .data,
-            .jpeg, .tiff
+            .jpeg
         ]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
@@ -713,7 +714,8 @@ public struct ContentView: View {
     private func handleDrop(providers: [NSItemProvider]) -> Bool {
         guard let provider = providers.first else { return false }
         _ = provider.loadObject(ofClass: URL.self) { url, _ in
-            if let url = url { analyze(url) }
+            guard let url = url else { return }
+            DispatchQueue.main.async { analyze(url) }
         }
         return true
     }
@@ -725,15 +727,19 @@ public struct ContentView: View {
             selectedTab = .inspection
             return
         }
+        analysisNumber += 1
+        let number = analysisNumber
         Task {
             let result = await UniversalFileParser.parseDetailed(fileURL: url, exifTool: tool)
             await MainActor.run {
+                if case .success(let report) = result { cameraManager.recordReport(report) }
+                guard number == analysisNumber else { return }  // a newer photo was chosen meanwhile
                 switch result {
                 case .success(let report):
                     cameraManager.errorMessage = nil
                     cameraManager.currentReport = report
-                    cameraManager.detectedBrand = report.brand
-                    cameraManager.recordReport(report)
+                    // The read button follows this brand: a photo must not change it while a camera is connected.
+                    if !cameraManager.isConnected { cameraManager.detectedBrand = report.brand }
                     selectedTab = .inspection
                 case .failure(let error):
                     cameraManager.errorMessage = message(for: error, fileName: name)
@@ -833,7 +839,8 @@ public struct ContentView: View {
         panel.allowedContentTypes = [csv ? .commaSeparatedText : .json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            let data = csv ? Data(HistoryExporter.csv(cameraManager.history).utf8) : try HistoryExporter.json(cameraManager.history)
+            // Excel needs the byte order mark to read the Chinese columns as UTF-8.
+            let data = csv ? Data(("\u{FEFF}" + HistoryExporter.csv(cameraManager.history)).utf8) : try HistoryExporter.json(cameraManager.history)
             try data.write(to: url, options: .atomic)
         } catch {
             cameraManager.errorMessage = "匯出失敗: \(error.localizedDescription)"

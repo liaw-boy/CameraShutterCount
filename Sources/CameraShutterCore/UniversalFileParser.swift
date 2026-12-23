@@ -17,14 +17,6 @@ public class UniversalFileParser {
         supportedExtensions.contains(fileExtension.lowercased())
     }
     
-    /// Compatibility wrapper: nil on any failure.
-    public static func parse(fileURL: URL) async -> ShutterReport? {
-        if case .success(let report) = await parseDetailed(fileURL: fileURL, exifTool: ExifToolLocator.locate()) {
-            return report
-        }
-        return nil
-    }
-    
     public static func parseDetailed(fileURL: URL, exifTool: URL?, timeout: TimeInterval = 15) async -> Result<ShutterReport, FileParseError> {
         let ext = fileURL.pathExtension.lowercased()
         guard isSupported(fileExtension: ext) else { return .failure(.unsupportedFormat(ext)) }
@@ -118,19 +110,5 @@ public class UniversalFileParser {
                 }
             }
         }
-    }
-    
-    private static func extractModelString(from data: Data) -> String? {
-        let commonModels = [
-            "EOS R5", "EOS R6", "EOS R8", "EOS R3", "EOS 90D",
-            "Nikon Z9", "Nikon Z8", "Nikon Z6", "Nikon D850",
-            "ILCE-7M4", "ILCE-7RM5", "ILCE-1"
-        ]
-        for m in commonModels {
-            if let mData = m.data(using: .utf8), data.range(of: mData) != nil {
-                return m
-            }
-        }
-        return nil
     }
 }

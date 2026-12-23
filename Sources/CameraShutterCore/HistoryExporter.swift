@@ -17,8 +17,8 @@ public enum HistoryExporter {
                 r.serialNumber,
                 String(r.shutterCount),
                 r.mirrorCount.map(String.init) ?? "",
-                String(r.ratedLife),
-                String(format: "%.1f", r.lifePercentage * 100),
+                r.hasRatedLife ? String(r.ratedLife) : "",
+                r.hasRatedLife ? String(format: "%.1f", r.lifePercentage * 100) : "",
                 r.healthRating,
                 r.readingMethod.rawValue,
                 r.sourceFileName ?? ""

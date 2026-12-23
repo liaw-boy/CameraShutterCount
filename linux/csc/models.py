@@ -11,8 +11,9 @@ from typing import Optional
 
 def clean_text(value: str, limit: int = 100) -> str:
     """Camera- and file-provided text ends up in exports and the clipboard: drop control characters
-    (newlines would let a serial number forge extra lines), bidi overrides and line separators, then cap."""
-    kept = "".join(ch for ch in value if unicodedata.category(ch) not in ("Cc", "Cf", "Zl", "Zp"))
+    (newlines would let a serial number forge extra lines), bidi overrides, line separators and surrogates
+    (a file name that is not UTF-8 brings them in, and they cannot be written back as UTF-8), then cap."""
+    kept = "".join(ch for ch in value if unicodedata.category(ch) not in ("Cc", "Cf", "Cs", "Zl", "Zp"))
     return kept[:limit]
 
 

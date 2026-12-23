@@ -15,7 +15,7 @@ from gi.repository import Gdk, GdkPixbuf, GObject, Gio, GLib, Gtk  # noqa: E402
 
 from . import APP_ID, __version__, database, exiftool, history as history_mod, update, usb  # noqa: E402
 from .config import Config  # noqa: E402
-from .models import Brand, Method, Report, detect_brand  # noqa: E402
+from .models import Brand, Method, Report, clean_text, detect_brand  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "assets")
@@ -211,6 +211,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self.exiftool_path: Optional[str] = None
         self.exiftool_checked = False
         self.connected_camera: Optional[str] = None
+        self._analysis_number = 0
         self.error: Optional[str] = None
         self.update_info: Optional[update.UpdateInfo] = None
         self.show_log = False
@@ -222,6 +223,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self._usb_busy = False
 
         self._build()
+        self._warn_unsaved()                      # a damaged history may not have been saved again
         self.refresh()
         self._detect_exiftool()
         self.connect("notify::is-active", lambda *_: self.is_active() and self._detect_exiftool())
@@ -401,9 +403,10 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def show_report(self, report: Report, record: bool = True) -> None:
         self.report = report
+        self.set_error(None)
         if record:
             self.history.record(report)
-        self.set_error(None)
+            self._warn_unsaved()
         self.tab = "inspect"
         self.refresh()
 
@@ -776,12 +779,17 @@ class MainWindow(Gtk.ApplicationWindow):
         row.append(button("", "icon", icon_name="chevron-right", on_click=lambda: self.show_report(r, record=False), tooltip="在快門檢測中檢視"))
         return row
 
+    def _warn_unsaved(self) -> None:
+        if not self.history.saved:
+            self.set_error("檢測紀錄無法存檔，請確認磁碟空間與資料夾權限。關閉程式後這次的變更會消失。")
+
     def _pick_hist_source(self, key: str) -> None:
         self.hist_source = key
         self.render_history()
 
     def _delete(self, report_id: str) -> None:
         self.history.delete(report_id)
+        self._warn_unsaved()
         self.render_history()
 
     def _ask_clear(self) -> None:
@@ -794,6 +802,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def _do_clear(self) -> None:
         self.history.clear()
+        self._warn_unsaved()
         self.confirm_clear = False
         self.render_history()
 
@@ -863,25 +872,32 @@ class MainWindow(Gtk.ApplicationWindow):
         return False
 
     def analyze(self, path: str) -> None:
-        name = os.path.basename(path)
+        name = clean_text(os.path.basename(path), 255)   # GTK rejects names that are not UTF-8
         if self.exiftool_path is None:
             self.set_error("尚未安裝 exiftool，請先依畫面上的說明安裝後再讀取照片。")
             self.tab = "inspect"
             self.refresh()
             return
         tool = self.exiftool_path
+        self._analysis_number += 1
+        number = self._analysis_number
 
         def work():
             try:
                 result = exiftool.read_file(path, tool)
             except Exception:                      # whatever happens, the user must see an answer
                 result = exiftool.ParseError("tool_failed", "讀取時發生未預期的錯誤。")
-            GLib.idle_add(self._analysis_done, result, name)
+            GLib.idle_add(self._analysis_done, result, name, number)
 
         self.log(f"讀取檔案：{name}")
         threading.Thread(target=work, daemon=True).start()
 
-    def _analysis_done(self, result, name: str) -> bool:
+    def _analysis_done(self, result, name: str, number: int) -> bool:
+        if number != self._analysis_number:        # a newer photo was chosen meanwhile
+            if isinstance(result, Report):
+                self.history.record(result)
+                self._warn_unsaved()
+            return False
         if isinstance(result, Report):
             self.show_report(result)
         else:
@@ -898,22 +914,24 @@ class MainWindow(Gtk.ApplicationWindow):
             try:
                 cams = usb.detect_cameras()
             except Exception:
-                cams = []
+                cams = None
             GLib.idle_add(self._usb_detected, cams)
 
         threading.Thread(target=work, daemon=True).start()
         return True
 
-    def _usb_detected(self, cams: List[str]) -> bool:
+    def _usb_detected(self, cams: Optional[List[str]]) -> bool:
         self._usb_busy = False
-        if cams and self.connected_camera is None:
-            self.connected_camera = cams[0]
-            self.log(f"偵測到相機：{cams[0]}")
+        camera = usb.next_camera(self.connected_camera, cams)
+        if camera == self.connected_camera or (self.demo and not cams):   # demo cameras are never on the bus
+            return False
+        self.connected_camera = camera
+        if camera:
+            self.log(f"偵測到相機：{camera}")
             self.reread()
-        elif not cams and self.connected_camera is not None and self.report and self.report.method == Method.USB:
-            self.connected_camera = None
+        else:
             self.log("相機已拔除。")
-            self.refresh()
+        self.refresh()
         return False
 
     def reread(self) -> None:
@@ -1021,7 +1039,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def export_history(self, as_csv: bool) -> None:
         if as_csv:
-            self._save_text("匯出 CSV", "shutter_history.csv", history_mod.to_csv(self.history.items))
+            self._save_text("匯出 CSV", "shutter_history.csv", "\ufeff" + history_mod.to_csv(self.history.items))   # Excel needs the BOM
         else:
             self._save_text("匯出 JSON", "shutter_history.json", history_mod.to_json(self.history.items))
 

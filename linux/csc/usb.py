@@ -23,14 +23,22 @@ def available() -> bool:
     return gp is not None
 
 
-def detect_cameras() -> List[str]:
-    """Names of connected cameras, empty when none or when gphoto2 is unavailable."""
+def detect_cameras() -> Optional[List[str]]:
+    """Names of connected cameras, empty when none or when gphoto2 is unavailable, None when the check failed."""
     if gp is None:
         return []
     try:
         return [name for name, _port in gp.Camera.autodetect()]
     except Exception:
-        return []
+        return None
+
+
+def next_camera(current: Optional[str], cameras: Optional[List[str]]) -> Optional[str]:
+    """The camera to show after a check. A failed check says nothing: treating it as an unplug would make the
+    next good one read the camera again without being asked."""
+    if cameras is None or current in cameras:
+        return current
+    return cameras[0] if cameras else None
 
 
 def _find(config, names: Tuple[str, ...]) -> Optional[str]:
@@ -64,7 +72,7 @@ def read_counter(camera_name: Optional[str] = None) -> Optional[Report]:
             return None
         if not 0 <= count <= 0xFFFFFFFF:
             return None
-        name = clean_text(camera_name or "Camera")
+        name = clean_text(camera.get_abilities().model or camera_name or "Camera")   # the one opened, not the one expected
         serial = clean_text(_find(config, SERIAL_NAMES) or "N/A")
         info = lookup(name)
         return Report(camera_name=name, brand=detect_brand(name), serial=serial, shutter_count=count,

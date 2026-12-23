@@ -205,7 +205,7 @@ public struct NikonDriver: CameraDriver {
             mirrorCount: nil,
             totalActuations: nil,
             ratedLife: CameraModelDatabase.lookup(name: camera.name ?? "").ratedLife,
-            readingMethod: .ptpLegacy,
+            readingMethod: .ptpNikon,
             timestamp: Date()
         )
     }

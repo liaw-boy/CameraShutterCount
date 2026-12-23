@@ -189,18 +189,31 @@ public enum CameraModelDatabase {
     private static let mpuVerifiedKeys: Set<String> = ["EOS 5D Mark IV"]
     
     public static func isMPUChannelVerified(name: String) -> Bool {
-        bestKey(for: name).map(mpuVerifiedKeys.contains) ?? false
+        // The key must also appear as written, so looser spelling never opens the channel.
+        mpuVerifiedKeys.contains { $0 == key(for: name) && name.localizedCaseInsensitiveContains($0) }
     }
     
-    /// Longest matching key wins, so "5D Mark IV" is never taken for "5D" or "5D Mark II".
-    private static func bestKey(for name: String) -> String? {
-        knownModels.keys
-            .filter { name.localizedCaseInsensitiveContains($0) }
-            .max { $0.count < $1.count }
+    private static let keysByNormalizedName = Dictionary(uniqueKeysWithValues: knownModels.keys.map { (normalized($0), $0) })
+    
+    /// The whole model has to match: a D5300 is not a D5 and an EOS R100 is not an EOS R10.
+    private static func key(for name: String) -> String? { keysByNormalizedName[normalized(name)] }
+    
+    /// Files spell models differently from the database: "NIKON Z 6_2", "Canon EOS R6m2", "Canon EOS-1D X", "GFX100S".
+    /// Keep in step with `_normalized` in linux/csc/database.py.
+    private static func normalized(_ name: String) -> String {
+        var text = name.uppercased().filter { $0 != " " && $0 != "-" }
+        for prefix in ["CANON", "NIKON", "DSC", "SONY", "FUJIFILM", "PENTAX", "RICOH"] where text.hasPrefix(prefix) {
+            text.removeFirst(prefix.count)
+        }
+        for (spelling, short) in [("MARKIII", "M3"), ("MARKII", "M2"), ("MARKIV", "M4"), ("_2", "II"), ("_3", "III")]
+        where text.hasSuffix(spelling) {
+            return text.dropLast(spelling.count) + short
+        }
+        return text
     }
     
     public static func lookup(name: String) -> CameraModelInfo {
-        if let key = bestKey(for: name), let info = knownModels[key] { return info }
+        if let key = key(for: name), let info = knownModels[key] { return info }
         let detectedBrand = CameraBrand.detect(from: name)
         return CameraModelInfo(
             name: name,

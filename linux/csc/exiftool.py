@@ -165,13 +165,13 @@ def parse_json(data: bytes, file_name: str) -> Result:
     make = _capped(first.get("Make")) or ""
     info = lookup(model, make)
     return Report(camera_name=model, brand=detect_brand(model, make), serial=_capped(first.get("SerialNumber")) or "N/A",
-                  shutter_count=count, rated_life=info.rated_life, method=Method.FILE, source_file=file_name)
+                  shutter_count=count, rated_life=info.rated_life, method=Method.FILE, source_file=clean_text(file_name, 255))
 
 
 def read_file(path: str, exiftool: Optional[str], timeout: float = 15) -> Result:
     ext = os.path.splitext(path)[1].lstrip(".").lower()
     if ext not in SUPPORTED_EXTENSIONS:
-        return ParseError("unsupported_format", ext)
+        return ParseError("unsupported_format", clean_text(ext))
     if not exiftool or not is_usable(exiftool):
         return ParseError("exiftool_missing")
     # The path is one argument after "--", so a name starting with "-" is never an option.

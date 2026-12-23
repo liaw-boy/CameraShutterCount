@@ -32,6 +32,32 @@ final class HistoryExporterTests: XCTestCase {
         XCTAssertTrue(text.contains("2023-11-14"))
     }
     
+    func testCSVLeavesWearEmptyWhenRatedLifeIsUnknown() {
+        let report = ShutterReport(cameraName: "Acme X1", serialNumber: "S", shutterCount: 5, ratedLife: 0, readingMethod: .exifFile)
+        XCTAssertTrue(HistoryExporter.csv([report]).contains(",S,5,,,,額定壽命未收錄,"))
+    }
+    
+    func testOneDamagedEntryDoesNotHideTheOthers() throws {
+        let good = String(decoding: try JSONEncoder().encode(sample()), as: UTF8.self)
+        let result = HistoryStore.decode(Data("[\(good),{\"nonsense\":1},\(good)]".utf8))
+        XCTAssertEqual(result.reports.count, 2)
+        XCTAssertTrue(result.damaged)
+        XCTAssertFalse(HistoryStore.decode(Data("[\(good)]".utf8)).damaged)
+        XCTAssertTrue(HistoryStore.decode(Data("{broken".utf8)).damaged)
+    }
+    
+    func testAddingReplacesOnlyTheSameReadingOfTheSameBody() {
+        func reading(_ camera: String, _ count: UInt32, serial: String = "N/A") -> ShutterReport {
+            ShutterReport(cameraName: camera, serialNumber: serial, shutterCount: count, ratedLife: 0, readingMethod: .exifFile)
+        }
+        let history = [reading("Acme X1", 100)]
+        XCTAssertEqual(HistoryStore.adding(reading("Acme X1", 100), to: history, limit: 9).count, 1)
+        XCTAssertEqual(HistoryStore.adding(reading("Acme X2", 100), to: history, limit: 9).map(\.cameraName), ["Acme X2", "Acme X1"])
+        XCTAssertEqual(HistoryStore.adding(reading("Acme X1", 101), to: history, limit: 1).map(\.shutterCount), [101])
+        let byUSB = [reading("Acme DSC X1", 100, serial: "SN-1")]
+        XCTAssertEqual(HistoryStore.adding(reading("Acme X1", 100, serial: "SN-1"), to: byUSB, limit: 9).count, 1)
+    }
+    
     func testLegacyHistoryWithoutFileNameStillDecodes() throws {
         let legacy = """
         [{"cameraName":"X","brand":"Canon","serialNumber":"S","shutterCount":1,"ratedLife":10,

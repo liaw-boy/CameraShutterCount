@@ -24,6 +24,7 @@ public class CameraManager: NSObject, ObservableObject {
     public static let historyLimit = 500
     private let exifToolPathKey = "CameraShutterCount_ExifToolPath"
     private let historyKey = "CameraShutterCount_History_v1"
+    private let damagedHistoryKey = "CameraShutterCount_History_v1_Damaged"
     
     public override init() {
         super.init()
@@ -45,6 +46,7 @@ public class CameraManager: NSObject, ObservableObject {
         let logLine = "[\(timestamp)] \(message)"
         Task { @MainActor in
             self.logMessages.append(logLine)
+            if self.logMessages.count > 200 { self.logMessages.removeFirst() }
         }
         print(logLine)
     }
@@ -79,20 +81,20 @@ public class CameraManager: NSObject, ObservableObject {
     
     // MARK: - History Persistence
     private func loadHistory() {
-        guard let data = UserDefaults.standard.data(forKey: historyKey),
-              let list = try? JSONDecoder().decode([ShutterReport].self, from: data) else {
-            return
+        guard let data = UserDefaults.standard.data(forKey: historyKey) else { return }
+        let (reports, damaged) = HistoryStore.decode(data)
+        self.history = reports
+        if damaged {
+            // Keep the original, then save the readable part so the same damage is not kept again next launch.
+            let kept = UserDefaults.standard.array(forKey: damagedHistoryKey) ?? []
+            UserDefaults.standard.set(kept + [data], forKey: damagedHistoryKey)
+            persistHistory()
+            log("部分檢測紀錄無法讀取，已另外保留原始資料。")
         }
-        self.history = list
     }
     
     public func recordReport(_ report: ShutterReport) {
-        // Remove duplicate if same serial and count
-        history.removeAll { $0.serialNumber == report.serialNumber && $0.shutterCount == report.shutterCount }
-        history.insert(report, at: 0)
-        if history.count > Self.historyLimit {
-            history = Array(history.prefix(Self.historyLimit))
-        }
+        history = HistoryStore.adding(report, to: history, limit: Self.historyLimit)
         persistHistory()
     }
     
@@ -117,6 +119,7 @@ public class CameraManager: NSObject, ObservableObject {
     public func clearHistory() {
         history.removeAll()
         UserDefaults.standard.removeObject(forKey: historyKey)
+        UserDefaults.standard.removeObject(forKey: damagedHistoryKey)  // holds serial numbers too
         log("已清空本地檢測歷史紀錄。")
     }
     
@@ -318,7 +321,7 @@ extension CameraManager: ICDeviceBrowserDelegate, ICCameraDeviceDelegate {
                 self.detectedBrand = .generic
                 self.isConnected = false
                 self.isReading = false
-                self.currentReport = nil
+                if self.currentReport?.isFileBased != true { self.currentReport = nil }  // a photo's result has nothing to do with the cable
             }
         }
     }
