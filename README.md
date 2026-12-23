@@ -2,7 +2,7 @@
 
 相機快門次數與壽命檢測工具，提供 **macOS**（SwiftUI）與 **Linux**（GTK4）兩個版本，放在同一個 repo。
 
-*Reads the shutter count of Canon, Nikon, Sony, Fujifilm, Pentax and Ricoh cameras from photo files or over USB, on macOS and Linux. The interface is in Traditional Chinese.*
+*Reads a camera's shutter count from its photo files (CR3, CR2, NEF, ARW, RAF, DNG, JPG) with exiftool, on macOS 13 or later and Linux. USB reading is experimental. Not released yet, so build it from source. The interface is in Traditional Chinese.*
 
 > **尚未發佈正式版本。** 目前沒有可下載的安裝檔，請先[從原始碼建置](#從原始碼建置)。
 
@@ -10,7 +10,27 @@
 [![Architecture](https://img.shields.io/badge/macOS-Universal%20(Apple%20Silicon%20%26%20Intel)-purple.svg?style=flat-square)](#安裝)
 [![License](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
 
----
+<img src="docs/images/report.png" alt="macOS 版的「快門檢測」頁：讀取一張 CR2 照片後，顯示機型、快門次數、額定壽命與耗損比例" width="645">
+
+（畫面中的相機序號、檔名與次數都是虛構的範例。）
+
+## 安裝
+
+### macOS（13 以上，Apple Silicon 與 Intel）
+
+1. 下載原始碼並執行 `./package_app.sh`（[建置說明](#從原始碼建置)），打開 `dist/` 裡的 `.dmg`，把 App 拖進「應用程式」。
+2. App **沒有經過 Apple 公證**。如果 `.dmg` 是從別台電腦傳來的，第一次開啟可能被擋下：macOS 15 以上到「系統設定 → 隱私權與安全性」按「仍要打開」；macOS 13、14 在 App 上按右鍵 →「打開」。
+3. 讀取照片檔案前安裝 exiftool：`brew install exiftool`（或到官網下載安裝包）。
+
+### Linux（Debian / Ubuntu）
+
+在專案根目錄執行 `linux/packaging/build_deb.sh`，安裝檔會放在 `dist/`，再執行：
+
+```bash
+sudo apt install ./dist/camera-shutter-count_<version>_all.deb
+```
+
+`apt` 會一併安裝 exiftool（需 12.38 以上，因此 Ubuntu 20.04 不支援）。USB 模式需要 `python3-gphoto2`（建議套件）。詳見 [`linux/README.md`](linux/README.md)。
 
 ## 功能
 
@@ -19,9 +39,9 @@
   - macOS：透過 ImageCaptureCore，Canon（標準屬性與 MPU 通道）與 Nikon。
   - Linux：透過 libgphoto2，僅在相機機型提供快門計數項目時可用。
   - 許多較新的機身不會經由 USB 回傳快門次數，這些請改用照片檔案。
-- **型號壽命庫**：Canon、Nikon、Sony、Fujifilm、Pentax、Ricoh 共 64 款機型的原廠額定壽命。**資料庫外的機型只顯示次數，不計算耗損比例**，不會用猜的數字。
+- **型號壽命庫**：Canon、Nikon、Sony、Fujifilm、Pentax、Ricoh 共 64 款機型的額定壽命，依公開資料整理（來源沒有逐筆記錄，僅供參考）。**資料庫外的機型只顯示次數，不計算耗損比例**，不會用猜的數字。
 - **檢測紀錄**：搜尋、依來源篩選、單筆刪除、CSV／JSON 匯出、同一機身的次數變化圖（最多保留 500 筆）。
-- **更新**：macOS 內建 Sparkle，每日檢查並在你同意後才安裝；Linux 預設不連網，在設定檔開啟後才會於啟動時查詢 GitHub 最新版並提示，不會自動下載安裝。
+- **更新**：macOS 版以 Sparkle 每日檢查，並在你同意後才安裝；**自己建置的 App 沒有更新公鑰，更新功能是關閉的，不會連網**。Linux 預設不連網，在設定檔開啟後才會於啟動時查詢 GitHub 最新版並提示，不會自動下載安裝。
 
 ## 能讀到什麼，不能讀到什麼
 
@@ -29,35 +49,15 @@
 | :--- | :--- |
 | 照片檔案 | exiftool 認得、且檔案裡有記錄快門次數的機型都能讀。**部分機型（尤其是較新的無反機身）檔案內本來就沒有次數**，程式會明確告知，而不是顯示失敗。 |
 | USB 直連 | 只有 Canon 的 5D Mark IV 通訊格式用實機封包核對過（見測試）。其他機型、以及整條 USB 流程，**尚未經真機端到端驗證**。 |
-| USB 風險 | 較新的 Canon 機身（DIGIC 6 以後）需走原廠的維修指令通道。**實測中，EOS 90D 在收到第一個指令後當機並顯示 Err 70，需拔電池才恢復。** 因此現在這條通道只對唯一核對過的 EOS 5D Mark IV 開放，其他 Canon 新機不會送出任何指令，請改用照片檔案。 |
+| USB 風險 | 較新的 Canon 機身（DIGIC 6 以後）需走原廠的維修指令通道。**實測中，EOS 90D 在收到這條通道的第一個指令（`MonOpen`）後當機並顯示 Err 70，需拔電池才恢復。** 因此現在這條通道只對唯一核對過的 EOS 5D Mark IV 開放。不過 macOS 版連上**任何** Canon 機身時，都會先送出一個標準的讀取指令（屬性 `0xD1AC`）；除了 5D Mark IV，讀不到就停止，不會再送工廠通道的指令。**較新的機身請直接用照片檔案，不要接 USB 讀取。** |
 | Sony 新機 | 部分新機身（如 A1 II）需要 exiftool 13.19 以上才讀得到次數，且有些機身的次數在檔案裡是加密的。若讀不到，請先更新 exiftool。 |
-| 額定壽命 | 僅收錄有原廠公布數字的機型。Panasonic、OM System 等找不到可靠來源，暫未收錄。 |
+| 額定壽命 | 依公開資料整理，程式裡沒有記錄每個數字的來源，不保證等於原廠公布值。Nikon Z8、Z9 與 Sony α9 III 只有電子快門，沒有機械快門可磨損，耗損比例對它們沒有實際意義。Panasonic、OM System 等找不到可靠來源，暫未收錄。 |
 
 ## 安全設計
 
 - **USB 只送出讀取指令**：所有送往相機的指令都經過同一個檢查入口，只放行讀取類的操作碼與 Canon 的三個唯讀工廠指令（`MonOpen`、`MonClose`、`MonReadAndGetData`），其餘一律拒絕，有測試涵蓋大小寫變化與後綴變化。Linux 版只呼叫 libgphoto2 的讀取介面，測試以語法樹確認沒有寫入、拍照或刪除類呼叫。
 - **exiftool 當外部程式處理**：不經 shell，檔案路徑放在 `--` 之後；只執行檔名為 `exiftool`、非他人可寫、版本 12.38 以上的檔案，並執行解析捷徑後的實際檔案；輸出有大小與時間上限，逾時會強制終止；解析結果會清除控制字元並限制長度。
-- **隱私**：紀錄只存在本機（Linux 為 `~/.local/share/camera-shutter-count/`，權限 0600）。程式本身不上傳任何資料；更新檢查（macOS 預設開啟、Linux 預設關閉）只會連到 GitHub。
-
-## 安裝
-
-### macOS（13 以上，Apple Silicon 與 Intel）
-
-1. 執行 `./package_app.sh`，打開 `dist/` 裡的 `.dmg`，把 App 拖進「應用程式」。
-2. App **沒有經過 Apple 公證**。如果第一次開啟被 macOS 擋下：
-   - **macOS 15 以上**：先按「完成」，再到「系統設定 → 隱私權與安全性」最下方按「仍要打開」。
-   - **macOS 13、14**：在 App 上按右鍵 →「打開」，再按一次「打開」。
-3. 讀取照片檔案前安裝 exiftool：`brew install exiftool`（或到官網下載安裝包）。
-
-### Linux（Debian / Ubuntu）
-
-先用 `linux/packaging/build_deb.sh` 產生安裝檔，再執行：
-
-```bash
-sudo apt install ./camera-shutter-count_<version>_all.deb
-```
-
-`apt` 會一併安裝 exiftool（需 12.38 以上，因此 Ubuntu 20.04 不支援）。USB 模式需要 `python3-gphoto2`（建議套件）。詳見 [`linux/README.md`](linux/README.md)。
+- **隱私**：紀錄只存在本機（Linux 為 `~/.local/share/camera-shutter-count/`，權限 0600）。程式本身不上傳任何資料；更新檢查只會連到 GitHub：Linux 預設關閉；macOS 只有打包時附上更新公鑰的版本才會檢查，自己建置的不會。
 
 ## 從原始碼建置
 
