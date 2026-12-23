@@ -1,6 +1,10 @@
 # Camera Shutter Count
 
-相機快門次數與壽命檢測工具，提供 **macOS**（SwiftUI）與 **Linux**（GTK4）兩個版本，放在同一個 repo、同一個 release。
+相機快門次數與壽命檢測工具，提供 **macOS**（SwiftUI）與 **Linux**（GTK4）兩個版本，放在同一個 repo。
+
+*Reads the shutter count of Canon, Nikon, Sony, Fujifilm, Pentax and Ricoh cameras from photo files or over USB, on macOS and Linux. The interface is in Traditional Chinese.*
+
+> **尚未發佈正式版本。** 目前沒有可下載的安裝檔，請先[從原始碼建置](#從原始碼建置)。
 
 [![Platform](https://img.shields.io/badge/Platform-macOS%2013%2B%20%7C%20Linux-blue.svg?style=flat-square)](#安裝)
 [![Architecture](https://img.shields.io/badge/macOS-Universal%20(Apple%20Silicon%20%26%20Intel)-purple.svg?style=flat-square)](#安裝)
@@ -39,11 +43,15 @@
 
 ### macOS（13 以上，Apple Silicon 與 Intel）
 
-1. 到 [Releases](https://github.com/liaw-boy/CameraShutterCount/releases) 下載 `.dmg`，把 App 拖進「應用程式」。
-2. 此版本**未經 Apple 簽章與公證**，第一次開啟請在 Finder 對 App 按右鍵 → 「打開」。
+1. 執行 `./package_app.sh`，打開 `dist/` 裡的 `.dmg`，把 App 拖進「應用程式」。
+2. App **沒有經過 Apple 公證**。如果第一次開啟被 macOS 擋下：
+   - **macOS 15 以上**：先按「完成」，再到「系統設定 → 隱私權與安全性」最下方按「仍要打開」。
+   - **macOS 13、14**：在 App 上按右鍵 →「打開」，再按一次「打開」。
 3. 讀取照片檔案前安裝 exiftool：`brew install exiftool`（或到官網下載安裝包）。
 
 ### Linux（Debian / Ubuntu）
+
+先用 `linux/packaging/build_deb.sh` 產生安裝檔，再執行：
 
 ```bash
 sudo apt install ./camera-shutter-count_<version>_all.deb
