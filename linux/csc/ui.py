@@ -611,7 +611,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
         if known:
             labels = box(False, 0)
-            left_l = lbl(f"原廠額定壽命 {fmt(r.rated_life)} 次", "dim", "small")
+            left_l = lbl(f"額定壽命（參考值）{fmt(r.rated_life)} 次", "dim", "small")
             left_l.set_hexpand(True)
             labels.append(left_l)
             right_l = lbl("", "small")
@@ -624,7 +624,7 @@ class MainWindow(Gtk.ApplicationWindow):
             c.get_last_child().append(labels)
             c.get_last_child().append(bar)
         else:
-            c.append(lbl("此機型尚未收錄原廠額定壽命，無法計算耗損比例與預估剩餘。", "dim", wrap=True))
+            c.append(lbl("此機型尚未收錄額定壽命，無法計算耗損比例與預估剩餘。", "dim", wrap=True))
 
         tiles = box(False, 8)
         tiles.set_homogeneous(True)
@@ -706,7 +706,7 @@ class MainWindow(Gtk.ApplicationWindow):
             row.append(t)
             r = box(True, 2)
             r.append(lbl(f"{fmt(m.rated_life)} 次", "bold", xalign=1.0))
-            r.append(lbl("原廠額定壽命", "dim", "small", xalign=1.0))
+            r.append(lbl("額定壽命（參考值）", "dim", "small", xalign=1.0))
             row.append(r)
             lst.append(row)
         if not shown:
@@ -1000,7 +1000,7 @@ class MainWindow(Gtk.ApplicationWindow):
         when = datetime.fromtimestamp(r.timestamp).strftime("%Y-%m-%d %H:%M:%S")
         safety = "檔案解析，未連接相機" if r.is_file_based else "僅送出讀取指令"
         return (f"【Camera Shutter Count 檢測證明】\n相機品牌: {r.brand.value}\n機身型號: {r.camera_name}\n機身序號: {r.serial}\n"
-                f"快門次數: {fmt(r.shutter_count)} 次\n原廠壽命: {life}\n磨損比例: {wear}\n檢測途徑: {r.method.value}\n"
+                f"快門次數: {fmt(r.shutter_count)} 次\n額定壽命（參考值）: {life}\n磨損比例: {wear}\n檢測途徑: {r.method.value}\n"
                 f"檢測時間: {when}\n通訊安全: {safety}")
 
     def copy_report(self) -> None:

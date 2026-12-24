@@ -83,7 +83,7 @@ public struct CanonDriver: CameraDriver {
         // Step 2: Modern MPU Channel (0x9052), only for bodies verified on real hardware.
         let modelInfo = CanonModelDatabase.lookup(name: camera.name ?? "")
         guard CameraModelDatabase.isMPUChannelVerified(name: camera.name ?? "") else {
-            logger("此機型的 USB 工廠通道尚未經真機驗證，為避免相機當機，不送出任何指令。")
+            logger("此機型的 USB 工廠通道尚未經真機驗證，為避免相機當機，只送出標準讀取指令，不使用工廠通道。")
             throw NSError(domain: "CanonPTP", code: -2, userInfo: [NSLocalizedDescriptionKey: "這台相機不經由 USB 提供快門次數，請改拖曳照片檔案檢測（此機型的照片檔案也可能沒有次數）。"])
         }
         logger("屬性未開放，啟用 Canon MPU 監控通道 (0x9052)...")

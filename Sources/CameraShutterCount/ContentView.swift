@@ -401,7 +401,7 @@ public struct ContentView: View {
             if known {
                 VStack(alignment: .leading, spacing: 7) {
                     HStack {
-                        Text("原廠額定壽命 \(formattedNumber(report.ratedLife)) 次").font(.system(size: 13)).foregroundColor(CS.textDim)
+                        Text("額定壽命（參考值）\(formattedNumber(report.ratedLife)) 次").font(.system(size: 13)).foregroundColor(CS.textDim)
                         Spacer()
                         Text("預估剩餘 \(formattedNumber(remaining(report))) 次").font(.system(size: 13, weight: .bold)).foregroundColor(color)
                     }
@@ -409,7 +409,7 @@ public struct ContentView: View {
                 }
             
             } else {
-                Text("此機型尚未收錄原廠額定壽命，無法計算耗損比例與預估剩餘。")
+                Text("此機型尚未收錄額定壽命，無法計算耗損比例與預估剩餘。")
                     .font(.system(size: 13)).foregroundColor(CS.textDim)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -528,7 +528,7 @@ public struct ContentView: View {
             VStack(alignment: .trailing, spacing: 2) {
                 Text("\(formattedNumber(model.ratedLife)) 次")
                     .font(.system(size: 15, weight: .bold, design: .rounded)).foregroundColor(CS.text)
-                Text("原廠額定壽命").font(.system(size: 11)).foregroundColor(CS.textDim)
+                Text("額定壽命（參考值）").font(.system(size: 11)).foregroundColor(CS.textDim)
             }
         }
         .csCard(padding: 12, radius: 12)
@@ -854,7 +854,7 @@ public struct ContentView: View {
         機身型號: \(report.cameraName)
         機身序號: \(report.serialNumber)
         快門次數: \(formattedNumber(report.shutterCount)) 次
-        原廠壽命: \(report.hasRatedLife ? "\(formattedNumber(report.ratedLife)) 次" : "未收錄")
+        額定壽命（參考值）: \(report.hasRatedLife ? "\(formattedNumber(report.ratedLife)) 次" : "未收錄")
         磨損比例: \(report.hasRatedLife ? "\(String(format: "%.1f", report.lifePercentage * 100))% (\(report.healthRating))" : "無法計算")
         檢測途徑: \(report.readingMethod.rawValue)
         檢測時間: \(DateFormatter.localizedString(from: report.timestamp, dateStyle: .medium, timeStyle: .medium))
@@ -883,7 +883,7 @@ public struct ContentView: View {
             
             [快門狀態與健康評級]
             累計機械快門擊發數: \(formattedNumber(report.shutterCount)) 次
-            原廠設計額定壽命:   \(report.hasRatedLife ? "\(formattedNumber(report.ratedLife)) 次" : "未收錄")
+            額定壽命（參考值）: \(report.hasRatedLife ? "\(formattedNumber(report.ratedLife)) 次" : "未收錄")
             快門耗損比例:       \(report.hasRatedLife ? "\(String(format: "%.1f", report.lifePercentage * 100))%" : "無法計算")
             健康狀況評等:       \(report.healthRating)
             

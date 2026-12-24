@@ -4,8 +4,10 @@ GTK4 edition (Python). Same layout and wording as the macOS app.
 
 ## Install (Debian / Ubuntu)
 
+From the repository root:
+
 ```bash
-sudo apt install ./camera-shutter-count_<version>_all.deb
+sudo apt install ./dist/camera-shutter-count_<version>_all.deb
 ```
 
 `apt` also installs `exiftool`, which is what reads the shutter count from RAW/JPEG files.
