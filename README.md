@@ -1,18 +1,37 @@
-# Camera Shutter Count
+<p align="center">
+  <img src="docs/images/icon.png" width="128" alt="Camera Shutter Count 圖示">
+</p>
 
-相機快門次數與壽命檢測工具，提供 **macOS**（SwiftUI）與 **Linux**（GTK4）兩個版本，放在同一個 repo。
+<h1 align="center">Camera Shutter Count</h1>
 
-*Reads a camera's shutter count from its photo files (CR3, CR2, NEF, ARW, RAF, DNG, JPG) with exiftool, on macOS 13 or later and Linux. USB reading is experimental. Not released yet, so build it from source. The interface is in Traditional Chinese.*
+<p align="center">
+  從照片檔案讀出相機的快門次數，並和同機型的額定壽命比較。<br>
+  macOS（SwiftUI）與 Linux（GTK4）兩個版本。
+</p>
+
+<p align="center">
+  <a href="#安裝">安裝</a> ·
+  <a href="#功能">功能</a> ·
+  <a href="#能讀到什麼不能讀到什麼">能讀到什麼</a> ·
+  <a href="#更新與回到舊版">更新與回到舊版</a> ·
+  <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/report.png" alt="macOS 版的「快門檢測」頁：讀取一張 CR2 照片後，顯示機型、快門次數、額定壽命與耗損比例" width="645">
+</p>
+
+<p align="center">畫面中的相機序號、檔名與次數都是虛構的範例。</p>
 
 > **尚未發佈正式版本。** 目前沒有可下載的安裝檔，請先[從原始碼建置](#從原始碼建置)。
 
-[![Platform](https://img.shields.io/badge/Platform-macOS%2013%2B%20%7C%20Linux-blue.svg?style=flat-square)](#安裝)
-[![Architecture](https://img.shields.io/badge/macOS-Universal%20(Apple%20Silicon%20%26%20Intel)-purple.svg?style=flat-square)](#安裝)
-[![License](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
+## 需求
 
-<img src="docs/images/report.png" alt="macOS 版的「快門檢測」頁：讀取一張 CR2 照片後，顯示機型、快門次數、額定壽命與耗損比例" width="645">
-
-（畫面中的相機序號、檔名與次數都是虛構的範例。）
+| | macOS 版 | Linux 版 |
+|---|---|---|
+| 系統 | macOS 13 以上，Apple 晶片或 Intel | Debian / Ubuntu（Ubuntu 20.04 不支援） |
+| 讀照片檔案 | exiftool 12.38 以上，自行安裝 | exiftool 12.38 以上，`apt` 會一併安裝 |
+| 建置 | Swift 5.9 以上 | Python 3 |
 
 ## 安裝
 
@@ -52,6 +71,13 @@ sudo apt install ./dist/camera-shutter-count_<version>_all.deb
 | USB 風險 | 較新的 Canon 機身（DIGIC 6 以後）需走原廠的維修指令通道。**實測中，EOS 90D 在收到這條通道的第一個指令（`MonOpen`）後當機並顯示 Err 70，需拔電池才恢復。** 因此現在這條通道只對唯一核對過的 EOS 5D Mark IV 開放。不過在 macOS 版按下「讀取快門」時，**任何** Canon 機身都會先收到一個標準的讀取指令（屬性 `0xD1AC`）；除了 5D Mark IV，讀不到就停止，不會再送工廠通道的指令。**較新的機身請直接用照片檔案，不要接 USB 讀取。** |
 | Sony 新機 | 部分新機身（如 A1 II）需要 exiftool 13.19 以上才讀得到次數，且有些機身的次數在檔案裡是加密的。若讀不到，請先更新 exiftool。 |
 | 額定壽命 | 依公開資料整理，程式裡沒有記錄每個數字的來源，不保證等於原廠公布值。Nikon Z8、Z9 與 Sony α9 III 只有電子快門，沒有機械快門可磨損，耗損比例對它們沒有實際意義。Panasonic、OM System 等找不到可靠來源，暫未收錄。 |
+
+## 更新與回到舊版
+
+- 還沒有正式版本，所以更新就是重新建置：`git pull` 之後再執行一次 `./package_app.sh`（Linux 為 `linux/packaging/build_deb.sh`）。
+- 每一版的改動寫在 [CHANGELOG.md](CHANGELOG.md)，每一次修改都在 [commit 紀錄](https://github.com/liaw-boy/CameraShutterCount/commits/main)。
+- 要回到之前的狀態，用 `git log --oneline` 找到想要的那一筆，執行 `git checkout 編號` 後重新建置；`git checkout main` 回到最新。
+- 換版本前，可以先在「檢測紀錄」匯出 CSV 或 JSON 留底。
 
 ## 安全設計
 
